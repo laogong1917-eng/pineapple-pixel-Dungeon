@@ -27,7 +27,10 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Random;
@@ -159,8 +162,13 @@ public class HanziDB {
 
 	private static void buildPool() {
 		LinkedHashMap<Character, Integer> weights = new LinkedHashMap<>();
-		for (String name : zhNames.values()) {
-			for (char c : name.toCharArray()) {
+		for (Map.Entry<String, String> e : zhNames.entrySet()) {
+			String key = e.getKey();
+			//汉字只从「所有物品」和「所有 Buff」的中文名里拆：
+			//items.*.name 与 actors.buffs.*.name，其余（怪物/能力/NPC 等）一律不算
+			if (!(key.startsWith("items.") || key.startsWith("actors.buffs."))) continue;
+
+			for (char c : e.getValue().toCharArray()) {
 				if (!isHan(c)) continue;
 				Integer w = weights.get(c);
 				weights.put(c, w == null ? 1 : w + 1);
@@ -187,12 +195,20 @@ public class HanziDB {
 	private static void buildItems() {
 		LinkedHashSet<Class<?>> seen = new LinkedHashSet<>();
 
+		//图鉴（Catalog）里登记的就是游戏里所有正式物品，先把它们全收进来
+		for (Catalog catalog : Catalog.values()) {
+			for (Class<?> c : catalog.items()) {
+				addItemClass(seen, c);
+			}
+		}
+
+		//再用生成表补一遍，避免有物品没登记进图鉴
 		for (Generator.Category cat : Generator.Category.values()) {
 			if (cat == null || cat == Generator.Category.GOLD) continue;
 			if (cat.classes == null) continue;
 
 			for (Class<?> c : cat.classes) {
-				if (!addItemClass(seen, c)) continue;
+				addItemClass(seen, c);
 			}
 		}
 
@@ -208,6 +224,8 @@ public class HanziDB {
 	@SuppressWarnings("unchecked")
 	private static boolean addItemClass(LinkedHashSet<Class<?>> seen, Class<?> c) {
 		if (c == null || !Item.class.isAssignableFrom(c)) return false;
+		//护符是通关剧情物品，不放进合成目录
+		if (c == Amulet.class || c == Gold.class) return false;
 		if (!seen.add(c)) return false;
 		if (!instantiable(c)) return false;
 
@@ -352,12 +370,8 @@ public class HanziDB {
 		if (q.isEmpty()) return null;
 
 		//常见别名，效果与标准词相同，消耗的仍是玩家实际输入的字
-		if (q.equals("回血") || q.equals("回复") || q.equals("恢复")) {
+		if (q.equals("回血") || q.equals("回复")) {
 			q = "治疗";
-		} else if (q.equals("生命上限")) {
-			q = "生命";
-		} else if (q.equals("钱") || q.equals("金")) {
-			q = "金币";
 		} else if (q.equals("力气")) {
 			q = "力量";
 		}

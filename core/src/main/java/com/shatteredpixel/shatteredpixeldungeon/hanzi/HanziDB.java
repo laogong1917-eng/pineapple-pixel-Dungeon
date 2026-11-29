@@ -61,6 +61,13 @@ public class HanziDB {
 	//属性词别名：输入这些也能触发对应属性，扣的是实际输入的字
 	private static final String[] STAT_ALIASES = {"回血", "回复", "力气"};
 
+	//关键汉字：属性词/别名，以及「升级」这类只出现在极少数名字里、
+	//但玩家经常要用的字。它们额外获得 PRIORITY_BONUS 的掉落权重。
+	private static final String PRIORITY_CHARS = "力量生命治疗金币升级回血回复力气";
+	private static final int PRIORITY_BONUS = 120;
+	//每个汉字的最低权重，避免只出现一次的字几乎永远掉不出来
+	private static final int MIN_CHAR_WEIGHT = 3;
+
 	// 汉字池（含权重：出现在越多名字里的字越常见，也就越容易掉落）
 	private static final LinkedHashMap<Character, Integer> charWeights = new LinkedHashMap<>();
 	private static char[] pool = new char[0];
@@ -189,6 +196,21 @@ public class HanziDB {
 			}
 		}
 
+		//保底：只出现在一个名字里的字也别低到几乎掉不出来
+		for (Map.Entry<Character, Integer> e : weights.entrySet()) {
+			if (e.getValue() < MIN_CHAR_WEIGHT) {
+				e.setValue(MIN_CHAR_WEIGHT);
+			}
+		}
+
+		//给「关键汉字」额外加权：力量/升级这类字只在少数几个名字里出现，
+		//按出现次数加权的话几乎掉不到，这里给它们补一大截权重。
+		for (Map.Entry<Character, Integer> e : weights.entrySet()) {
+			if (PRIORITY_CHARS.indexOf(e.getKey()) >= 0) {
+				e.setValue(e.getValue() + PRIORITY_BONUS);
+			}
+		}
+
 		ArrayList<Character> chars = new ArrayList<>(weights.keySet());
 		Collections.sort(chars);
 
@@ -204,6 +226,14 @@ public class HanziDB {
 			poolCumulative[i] = total;
 		}
 		poolTotalWeight = total;
+	}
+
+	/** 某个汉字在单次掉落里的概率，用于调试/校验。 */
+	public static float chance(char c) {
+		ensureLoaded();
+		Integer w = charWeights.get(c);
+		if (w == null || poolTotalWeight == 0) return 0f;
+		return w / (float) poolTotalWeight;
 	}
 
 	private static void buildItems() {

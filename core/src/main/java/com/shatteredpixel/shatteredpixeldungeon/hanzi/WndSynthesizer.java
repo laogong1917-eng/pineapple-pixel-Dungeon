@@ -94,7 +94,7 @@ public class WndSynthesizer extends Window {
 			@Override
 			protected void onClick() {
 				super.onClick();
-				ShatteredPixelDungeon.scene().addToFront(new WndHanziNames());
+				ShatteredPixelDungeon.scene().addToFront(new WndHanziNames(synth));
 			}
 		};
 		names.setRect(MARGIN + 80, TTL_HEIGHT, WIDTH - 2 * MARGIN - 80, BTN_HEIGHT);

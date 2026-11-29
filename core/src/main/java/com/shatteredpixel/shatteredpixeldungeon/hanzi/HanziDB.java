@@ -87,17 +87,19 @@ public class HanziDB {
 		public final Class<? extends Item> cls;
 		public final String name;
 		public final char[] cost;
+		public final String category;
 		//只能靠完整名字输入合成，不出现在「名字包含即候选」的列表里
 		public final boolean exactOnly;
 
 		ItemEntry(Class<? extends Item> cls, String name, char[] cost) {
-			this(cls, name, cost, false);
+			this(cls, name, cost, "其它", false);
 		}
 
-		ItemEntry(Class<? extends Item> cls, String name, char[] cost, boolean exactOnly) {
+		ItemEntry(Class<? extends Item> cls, String name, char[] cost, String category, boolean exactOnly) {
 			this.cls = cls;
 			this.name = name;
 			this.cost = cost;
+			this.category = category;
 			this.exactOnly = exactOnly;
 		}
 	}
@@ -242,7 +244,7 @@ public class HanziDB {
 		//图鉴（Catalog）里登记的就是游戏里所有正式物品，先把它们全收进来
 		for (Catalog catalog : Catalog.values()) {
 			for (Class<?> c : catalog.items()) {
-				addItemClass(seen, c);
+				addItemClass(seen, c, catalogLabel(catalog));
 			}
 		}
 
@@ -252,7 +254,7 @@ public class HanziDB {
 			if (cat.classes == null) continue;
 
 			for (Class<?> c : cat.classes) {
-				addItemClass(seen, c);
+				addItemClass(seen, c, "其它");
 			}
 		}
 
@@ -266,7 +268,7 @@ public class HanziDB {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static boolean addItemClass(LinkedHashSet<Class<?>> seen, Class<?> c) {
+	private static boolean addItemClass(LinkedHashSet<Class<?>> seen, Class<?> c, String category) {
 		if (c == null || !Item.class.isAssignableFrom(c)) return false;
 		//金币不进合成目录（护符按需求允许合成）
 		if (c == Gold.class) return false;
@@ -282,8 +284,57 @@ public class HanziDB {
 		if (cost.length == 0) return false;
 
 		boolean exactOnly = (c == Amulet.class);
-		itemEntries.add(new ItemEntry((Class<? extends Item>) c, name.trim(), cost, exactOnly));
+		itemEntries.add(new ItemEntry((Class<? extends Item>) c, name.trim(), cost, category, exactOnly));
 		return true;
+	}
+
+	/** 物品按图鉴分类分组，组内按合成所需字数排序。 */
+	public static LinkedHashMap<String, ArrayList<ItemEntry>> itemsByCategory() {
+		ensureLoaded();
+		LinkedHashMap<String, ArrayList<ItemEntry>> map = new LinkedHashMap<>();
+		for (Catalog catalog : Catalog.values()) {
+			String label = catalogLabel(catalog);
+			if (map.containsKey(label)) continue;
+			ArrayList<ItemEntry> list = new ArrayList<>();
+			for (ItemEntry e : itemEntries) {
+				if (e.category.equals(label)) list.add(e);
+			}
+			if (!list.isEmpty()) map.put(label, list);
+		}
+		ArrayList<ItemEntry> others = new ArrayList<>();
+		for (ItemEntry e : itemEntries) {
+			if (e.category.equals("其它")) others.add(e);
+		}
+		if (!others.isEmpty()) map.put("其它", others);
+		return map;
+	}
+
+	private static String catalogLabel(Catalog catalog) {
+		switch (catalog) {
+			case MELEE_WEAPONS:    return "近战武器";
+			case ARMOR:            return "护甲";
+			case ENCHANTMENTS:     return "附魔";
+			case GLYPHS:           return "符文";
+			case THROWN_WEAPONS:   return "投掷武器";
+			case WANDS:            return "法杖";
+			case RINGS:            return "戒指";
+			case ARTIFACTS:        return "神器";
+			case TRINKETS:         return "饰品";
+			case MISC_EQUIPMENT:   return "其它装备";
+			case POTIONS:          return "药剂";
+			case SEEDS:            return "种子";
+			case SCROLLS:          return "卷轴";
+			case STONES:           return "符石";
+			case FOOD:             return "食物";
+			case EXOTIC_POTIONS:   return "异域药剂";
+			case EXOTIC_SCROLLS:   return "异域卷轴";
+			case BOMBS:            return "炸弹";
+			case TIPPED_DARTS:     return "毒镖";
+			case BREWS_ELIXIRS:    return "灵药";
+			case SPELLS:           return "法术";
+			case MISC_CONSUMABLES: return "其它消耗品";
+			default:               return "其它";
+		}
 	}
 
 	private static void buildBuffs() {

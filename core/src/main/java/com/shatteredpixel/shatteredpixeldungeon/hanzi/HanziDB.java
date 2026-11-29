@@ -1,0 +1,428 @@
+/*
+ * Pixel Dungeon
+ * Copyright (C) 2012-2015 Oleg Dolya
+ *
+ * Shattered Pixel Dungeon
+ * Copyright (C) 2014-2026 Evan Debenham
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.hanzi;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * 汉字数据库。
+ *
+ * 所有汉字都直接从游戏自带的中文翻译（items_zh.properties / actors_zh.properties）里
+ * 拆分出来，因此不需要额外的字库文件：池子里出现的每一个字，都来自地牢里某件物品或
+ * 某个 Buff 的中文名。
+ */
+public class HanziDB {
+
+	private static final String PRE = "com.shatteredpixel.shatteredpixeldungeon.";
+
+	// 汉字池（含权重：出现在越多名字里的字越常见，也就越容易掉落）
+	private static final LinkedHashMap<Character, Integer> charWeights = new LinkedHashMap<>();
+	private static char[] pool = new char[0];
+	private static int[] poolCumulative = new int[0];
+	private static int poolTotalWeight = 0;
+
+	// key 形如 "items.weapon.melee.sword.name"，值为中文名
+	private static final LinkedHashMap<String, String> zhNames = new LinkedHashMap<>();
+
+	private static final ArrayList<ItemEntry> itemEntries = new ArrayList<>();
+	private static final ArrayList<BuffEntry> buffEntries = new ArrayList<>();
+	private static final ArrayList<StatEntry> statEntries = new ArrayList<>();
+
+	private static boolean loaded = false;
+
+	public static class ItemEntry {
+		public final Class<? extends Item> cls;
+		public final String name;
+		public final char[] cost;
+
+		ItemEntry(Class<? extends Item> cls, String name, char[] cost) {
+			this.cls = cls;
+			this.name = name;
+			this.cost = cost;
+		}
+	}
+
+	public static class BuffEntry {
+		public final Class<? extends Buff> cls;
+		public final String name;
+		public final char[] cost;
+		public final float duration;
+
+		BuffEntry(Class<? extends Buff> cls, String name, char[] cost, float duration) {
+			this.cls = cls;
+			this.name = name;
+			this.cost = cost;
+			this.duration = duration;
+		}
+	}
+
+	public enum StatType {
+		STRENGTH, LIFE, HEAL, GOLD
+	}
+
+	public static class StatEntry {
+		public final String name;
+		public final String desc;
+		public final char[] cost;
+		public final StatType type;
+
+		StatEntry(String name, String desc, char[] cost, StatType type) {
+			this.name = name;
+			this.desc = desc;
+			this.cost = cost;
+			this.type = type;
+		}
+	}
+
+	// ---------------------------------------------------------------- 加载
+
+	public static synchronized void ensureLoaded() {
+		if (loaded) return;
+		loaded = true;
+
+		readNames("messages/items/items_zh.properties");
+		readNames("messages/actors/actors_zh.properties");
+
+		buildPool();
+		buildItems();
+		buildBuffs();
+		buildStats();
+	}
+
+	private static void readNames(String path) {
+		try {
+			FileHandle fh = Gdx.files.internal(path);
+			if (fh == null || !fh.exists()) return;
+
+			BufferedReader reader = new BufferedReader(fh.reader("UTF-8"));
+			try {
+				String line;
+				while ((line = reader.readLine()) != null) {
+					line = line.trim();
+					if (line.isEmpty() || line.charAt(0) == '#' || line.charAt(0) == '!') continue;
+					int eq = line.indexOf('=');
+					if (eq <= 0) continue;
+
+					String key = line.substring(0, eq).trim().toLowerCase(Locale.ENGLISH);
+					if (!key.endsWith(".name")) continue;
+
+					String value = line.substring(eq + 1).trim().replace("\\n", " ");
+					if (!value.isEmpty()) zhNames.put(key, value);
+				}
+			} finally {
+				reader.close();
+			}
+		} catch (IOException e) {
+			Gdx.app.error("HanziDB", "无法读取中文名称表: " + path, e);
+		}
+	}
+
+	private static void buildPool() {
+		LinkedHashMap<Character, Integer> weights = new LinkedHashMap<>();
+		for (String name : zhNames.values()) {
+			for (char c : name.toCharArray()) {
+				if (!isHan(c)) continue;
+				Integer w = weights.get(c);
+				weights.put(c, w == null ? 1 : w + 1);
+			}
+		}
+
+		ArrayList<Character> chars = new ArrayList<>(weights.keySet());
+		Collections.sort(chars);
+
+		charWeights.clear();
+		for (Character c : chars) charWeights.put(c, weights.get(c));
+
+		pool = new char[chars.size()];
+		poolCumulative = new int[chars.size()];
+		int total = 0;
+		for (int i = 0; i < chars.size(); i++) {
+			pool[i] = chars.get(i);
+			total += weights.get(chars.get(i));
+			poolCumulative[i] = total;
+		}
+		poolTotalWeight = total;
+	}
+
+	private static void buildItems() {
+		LinkedHashSet<Class<?>> seen = new LinkedHashSet<>();
+
+		for (Generator.Category cat : Generator.Category.values()) {
+			if (cat == null || cat == Generator.Category.GOLD) continue;
+			if (cat.classes == null) continue;
+
+			for (Class<?> c : cat.classes) {
+				if (!addItemClass(seen, c)) continue;
+			}
+		}
+
+		Collections.sort(itemEntries, new Comparator<ItemEntry>() {
+			@Override
+			public int compare(ItemEntry a, ItemEntry b) {
+				if (a.cost.length != b.cost.length) return a.cost.length - b.cost.length;
+				return a.name.compareTo(b.name);
+			}
+		});
+	}
+
+	@SuppressWarnings("unchecked")
+	private static boolean addItemClass(LinkedHashSet<Class<?>> seen, Class<?> c) {
+		if (c == null || !Item.class.isAssignableFrom(c)) return false;
+		if (!seen.add(c)) return false;
+		if (!instantiable(c)) return false;
+
+		String name = zhName(c);
+		if (name == null) name = Messages.get(c, "name");
+		if (name == null || name.trim().isEmpty()) return false;
+		if (name.contains("%")) return false;
+
+		char[] cost = hanChars(name);
+		if (cost.length == 0) return false;
+
+		itemEntries.add(new ItemEntry((Class<? extends Item>) c, name.trim(), cost));
+		return true;
+	}
+
+	private static void buildBuffs() {
+		for (String[] def : BUFF_WHITELIST) {
+			String simpleName = def[0];
+			float duration = Float.parseFloat(def[1]);
+
+			Class<?> cls;
+			try {
+				cls = Class.forName(PRE + "actors.buffs." + simpleName);
+			} catch (Throwable t) {
+				continue;
+			}
+			if (!Buff.class.isAssignableFrom(cls) || !instantiable(cls)) continue;
+
+			String name = zhName(cls);
+			if (name == null) continue;
+
+			char[] cost = hanChars(name);
+			if (cost.length == 0) continue;
+
+			@SuppressWarnings("unchecked")
+			Class<? extends Buff> buffCls = (Class<? extends Buff>) cls;
+			buffEntries.add(new BuffEntry(buffCls, name.trim(), cost, duration));
+		}
+	}
+
+	private static void buildStats() {
+		statEntries.add(new StatEntry("力量", "永久 +1 力量（并提高少量生命上限）",
+				hanChars("力量"), StatType.STRENGTH));
+		statEntries.add(new StatEntry("生命", "永久 +5 生命上限并回复 5 点生命",
+				hanChars("生命"), StatType.LIFE));
+		statEntries.add(new StatEntry("治疗", "立刻回满生命值",
+				hanChars("治疗"), StatType.HEAL));
+		statEntries.add(new StatEntry("金币", "获得 50 枚金币",
+				hanChars("金币"), StatType.GOLD));
+	}
+
+	// 允许合成的 Buff：名字 -> {类名, 时长(秒)}
+	private static final String[][] BUFF_WHITELIST = new String[][]{
+			{"Haste", "20"}, {"GreaterHaste", "20"}, {"Invisibility", "20"},
+			{"Levitation", "30"}, {"Regeneration", "30"}, {"Recharging", "30"},
+			{"Adrenaline", "20"}, {"Berserk", "20"}, {"Blessed", "20"},
+			{"Blur", "20"}, {"Foresight", "60"}, {"MindVision", "60"},
+			{"Might", "30"}, {"Barkskin", "20"}, {"FireImbue", "30"},
+			{"FrostImbue", "30"}, {"ToxicImbue", "30"}, {"Shield", "20"},
+			{"WellFed", "100"}, {"Poison", "20"}, {"Burning", "10"},
+			{"Bleeding", "20"}, {"Blindness", "15"}, {"Slow", "15"},
+			{"Weakness", "20"}, {"Vertigo", "15"}, {"Drowsy", "15"},
+			{"Vulnerable", "20"}, {"Ooze", "15"}, {"Corrosion", "15"},
+			{"Paralysis", "5"}, {"Charm", "10"}, {"Sleep", "10"},
+	};
+
+	// ---------------------------------------------------------------- 查询
+
+	public static boolean isHan(char c) {
+		return (c >= 0x4E00 && c <= 0x9FFF)
+				|| (c >= 0x3400 && c <= 0x4DBF)
+				|| (c >= 0xF900 && c <= 0xFAFF);
+	}
+
+	public static char[] hanChars(String s) {
+		if (s == null) return new char[0];
+		StringBuilder sb = new StringBuilder();
+		for (char c : s.toCharArray()) {
+			if (isHan(c)) sb.append(c);
+		}
+		char[] out = new char[sb.length()];
+		sb.getChars(0, sb.length(), out, 0);
+		return out;
+	}
+
+	public static String zhName(Class<?> cls) {
+		if (cls == null) return null;
+		String key = cls.getName();
+		if (key.startsWith(PRE)) key = key.substring(PRE.length());
+		return zhNames.get(key.toLowerCase(Locale.ENGLISH) + ".name");
+	}
+
+	/** 按权重随机取一个汉字（常见字更容易掉落）。 */
+	public static char randomChar() {
+		ensureLoaded();
+		if (pool.length == 0) return '字';
+		int roll = Random.Int(poolTotalWeight);
+		int index = 0;
+		while (index < poolCumulative.length - 1 && roll >= poolCumulative[index]) index++;
+		return pool[index];
+	}
+
+	public static int poolSize() {
+		ensureLoaded();
+		return pool.length;
+	}
+
+	public static List<ItemEntry> items() {
+		ensureLoaded();
+		return itemEntries;
+	}
+
+	public static List<BuffEntry> buffs() {
+		ensureLoaded();
+		return buffEntries;
+	}
+
+	public static List<StatEntry> stats() {
+		ensureLoaded();
+		return statEntries;
+	}
+
+	// ---------------------------------------------------------------- 消耗判定
+
+	/** 判断已有字库里是否凑得齐 cost 里的每一个字。 */
+	public static boolean canAfford(Map<Character, Integer> have, char[] cost) {
+		if (cost.length == 0) return false;
+		int[] need = new int[cost.length];
+		int distinct = 0;
+		char[] keys = new char[cost.length];
+		for (char c : cost) {
+			int idx = -1;
+			for (int i = 0; i < distinct; i++) {
+				if (keys[i] == c) { idx = i; break; }
+			}
+			if (idx == -1) { keys[distinct] = c; idx = distinct; distinct++; }
+			need[idx]++;
+		}
+		for (int i = 0; i < distinct; i++) {
+			Integer n = have.get(keys[i]);
+			if (n == null || n < need[i]) return false;
+		}
+		return true;
+	}
+
+	public static String costText(char[] cost) {
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < cost.length; i++) {
+			if (i > 0) sb.append(' ');
+			sb.append(cost[i]);
+		}
+		return sb.toString();
+	}
+
+	public static Item craftItem(ItemEntry entry) {
+		Item item = Reflection.newInstance(entry.cls);
+		if (item == null) return null;
+		try {
+			item.random();
+		} catch (Throwable ignored) {
+			//有些物品的 random() 会做额外检查，失败时保留基础物品
+		}
+		return item;
+	}
+
+	@SuppressWarnings("unchecked")
+	public static boolean applyBuff(BuffEntry entry) {
+		Hero hero = Dungeon.hero;
+		if (hero == null) return false;
+		try {
+			if (FlavourBuff.class.isAssignableFrom(entry.cls)) {
+				Buff.affect(hero, (Class<? extends FlavourBuff>) (Class<?>) entry.cls, entry.duration);
+			} else {
+				Buff.affect(hero, entry.cls);
+			}
+			return true;
+		} catch (Throwable t) {
+			//某些 Buff 在特定情况下无法附着（例如免疫），忽略即可
+			return false;
+		}
+	}
+
+	public static boolean applyStat(StatEntry entry) {
+		Hero hero = Dungeon.hero;
+		if (hero == null) return false;
+
+		switch (entry.type) {
+			case STRENGTH:
+				hero.STR++;
+				hero.HT += 5;
+				hero.HP += 5;
+				break;
+			case LIFE:
+				hero.HT += 5;
+				hero.HP = Math.min(hero.HT, hero.HP + 5);
+				break;
+			case HEAL:
+				hero.HP = hero.HT;
+				break;
+			case GOLD:
+				Dungeon.gold += 50;
+				break;
+			default:
+				return false;
+		}
+		return true;
+	}
+
+	private static boolean instantiable(Class<?> c) {
+		if (java.lang.reflect.Modifier.isAbstract(c.getModifiers())) return false;
+		try {
+			c.getConstructor();
+			return true;
+		} catch (NoSuchMethodException e) {
+			return false;
+		}
+	}
+}

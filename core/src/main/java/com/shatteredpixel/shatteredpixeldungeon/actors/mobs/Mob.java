@@ -64,6 +64,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Surprise;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Wound;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
+import com.shatteredpixel.shatteredpixeldungeon.hanzi.HanziLoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband;
@@ -1095,6 +1096,12 @@ public abstract class Mob extends Char {
 	}
 	
 	public void rollToDropLoot(){
+		//汉字地牢挑战：敌对目标固定掉落一个随机汉字，不再掉落常规物品
+		if (HanziLoot.active()) {
+			Dungeon.level.drop(HanziLoot.randomLoot(), pos).sprite.drop();
+			return;
+		}
+
 		if (Dungeon.hero.lvl > maxLvl + 2) return;
 
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);

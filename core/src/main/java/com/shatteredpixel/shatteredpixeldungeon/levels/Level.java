@@ -59,6 +59,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner;
+import com.shatteredpixel.shatteredpixeldungeon.hanzi.HanziLoot;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
@@ -321,6 +322,11 @@ public abstract class Level implements Bundlable {
 		
 		createMobs();
 		createItems();
+
+		//汉字地牢挑战：地面上的普通战利品全部替换为随机汉字
+		if (HanziLoot.active()) {
+			HanziLoot.convertLevelLoot(this);
+		}
 
 		Random.popGenerator();
 	}

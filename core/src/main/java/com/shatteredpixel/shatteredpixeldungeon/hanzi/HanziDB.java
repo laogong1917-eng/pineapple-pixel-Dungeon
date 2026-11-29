@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -79,11 +80,18 @@ public class HanziDB {
 		public final Class<? extends Item> cls;
 		public final String name;
 		public final char[] cost;
+		//只能靠完整名字输入合成，不出现在「名字包含即候选」的列表里
+		public final boolean exactOnly;
 
 		ItemEntry(Class<? extends Item> cls, String name, char[] cost) {
+			this(cls, name, cost, false);
+		}
+
+		ItemEntry(Class<? extends Item> cls, String name, char[] cost, boolean exactOnly) {
 			this.cls = cls;
 			this.name = name;
 			this.cost = cost;
+			this.exactOnly = exactOnly;
 		}
 	}
 
@@ -243,7 +251,8 @@ public class HanziDB {
 		char[] cost = hanChars(name);
 		if (cost.length == 0) return false;
 
-		itemEntries.add(new ItemEntry((Class<? extends Item>) c, name.trim(), cost));
+		boolean exactOnly = (c == Amulet.class);
+		itemEntries.add(new ItemEntry((Class<? extends Item>) c, name.trim(), cost, exactOnly));
 		return true;
 	}
 
@@ -415,6 +424,7 @@ public class HanziDB {
 		String q = normalize(text);
 		if (q.isEmpty()) return out;
 		for (ItemEntry e : itemEntries) {
+			if (e.exactOnly) continue;
 			if (normalize(e.name).contains(q)) {
 				out.add(e);
 				if (out.size() >= limit) break;

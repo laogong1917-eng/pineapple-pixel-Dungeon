@@ -330,6 +330,112 @@ public class HanziDB {
 		return statEntries;
 	}
 
+	// ---------------------------------------------------------------- 按输入文字查找
+
+	/** 去掉空白与标点，只保留汉字与字母数字，便于把玩家输入与名称对齐。 */
+	public static String normalize(String s) {
+		if (s == null) return "";
+		StringBuilder sb = new StringBuilder();
+		for (char c : s.toCharArray()) {
+			if (isHan(c)) {
+				sb.append(c);
+			} else if (c < 128 && Character.isLetterOrDigit(c)) {
+				sb.append(Character.toLowerCase(c));
+			}
+		}
+		return sb.toString();
+	}
+
+	public static StatEntry statByText(String text) {
+		ensureLoaded();
+		String q = normalize(text);
+		if (q.isEmpty()) return null;
+
+		//常见别名，效果与标准词相同，消耗的仍是玩家实际输入的字
+		if (q.equals("回血") || q.equals("回复") || q.equals("恢复")) {
+			q = "治疗";
+		} else if (q.equals("生命上限")) {
+			q = "生命";
+		} else if (q.equals("钱") || q.equals("金")) {
+			q = "金币";
+		} else if (q.equals("力气")) {
+			q = "力量";
+		}
+
+		for (StatEntry e : statEntries) {
+			if (normalize(e.name).equals(q)) return e;
+		}
+		return null;
+	}
+
+	public static ItemEntry itemByExactName(String text) {
+		ensureLoaded();
+		String q = normalize(text);
+		if (q.isEmpty()) return null;
+		for (ItemEntry e : itemEntries) {
+			if (normalize(e.name).equals(q)) return e;
+		}
+		return null;
+	}
+
+	public static BuffEntry buffByExactName(String text) {
+		ensureLoaded();
+		String q = normalize(text);
+		if (q.isEmpty()) return null;
+		for (BuffEntry e : buffEntries) {
+			if (normalize(e.name).equals(q)) return e;
+		}
+		return null;
+	}
+
+	/** 名称里包含输入内容的物品，作为「没写全名」时的候选。 */
+	public static List<ItemEntry> itemCandidates(String text, int limit) {
+		ensureLoaded();
+		ArrayList<ItemEntry> out = new ArrayList<>();
+		String q = normalize(text);
+		if (q.isEmpty()) return out;
+		for (ItemEntry e : itemEntries) {
+			if (normalize(e.name).contains(q)) {
+				out.add(e);
+				if (out.size() >= limit) break;
+			}
+		}
+		return out;
+	}
+
+	/** 名称里包含输入内容的 Buff。 */
+	public static List<BuffEntry> buffCandidates(String text, int limit) {
+		ensureLoaded();
+		ArrayList<BuffEntry> out = new ArrayList<>();
+		String q = normalize(text);
+		if (q.isEmpty()) return out;
+		for (BuffEntry e : buffEntries) {
+			if (normalize(e.name).contains(q)) {
+				out.add(e);
+				if (out.size() >= limit) break;
+			}
+		}
+		return out;
+	}
+
+	/** 字库里缺哪些字，例如 "缺：剑×1 短×2"；够用时返回 null。 */
+	public static String missingText(Map<Character, Integer> have, char[] cost) {
+		LinkedHashMap<Character, Integer> need = new LinkedHashMap<>();
+		for (char c : cost) {
+			Integer n = need.get(c);
+			need.put(c, n == null ? 1 : n + 1);
+		}
+		StringBuilder sb = new StringBuilder();
+		for (Map.Entry<Character, Integer> e : need.entrySet()) {
+			int owned = have.containsKey(e.getKey()) ? have.get(e.getKey()) : 0;
+			if (owned < e.getValue()) {
+				if (sb.length() > 0) sb.append(' ');
+				sb.append(e.getKey()).append('×').append(e.getValue() - owned);
+			}
+		}
+		return sb.length() == 0 ? null : sb.toString();
+	}
+
 	// ---------------------------------------------------------------- 消耗判定
 
 	/** 判断已有字库里是否凑得齐 cost 里的每一个字。 */

@@ -27,7 +27,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -57,6 +56,9 @@ import java.util.Map;
 public class HanziDB {
 
 	private static final String PRE = "com.shatteredpixel.shatteredpixeldungeon.";
+
+	//属性词别名：输入这些也能触发对应属性，扣的是实际输入的字
+	private static final String[] STAT_ALIASES = {"回血", "回复", "力气"};
 
 	// 汉字池（含权重：出现在越多名字里的字越常见，也就越容易掉落）
 	private static final LinkedHashMap<Character, Integer> charWeights = new LinkedHashMap<>();
@@ -126,10 +128,11 @@ public class HanziDB {
 		readNames("messages/items/items_zh.properties");
 		readNames("messages/actors/actors_zh.properties");
 
-		buildPool();
 		buildItems();
 		buildBuffs();
 		buildStats();
+		//字池必须在目录建好之后再算：只保留真正用得上的字
+		buildPool();
 	}
 
 	private static void readNames(String path) {
@@ -161,14 +164,17 @@ public class HanziDB {
 	}
 
 	private static void buildPool() {
-		LinkedHashMap<Character, Integer> weights = new LinkedHashMap<>();
-		for (Map.Entry<String, String> e : zhNames.entrySet()) {
-			String key = e.getKey();
-			//汉字只从「所有物品」和「所有 Buff」的中文名里拆：
-			//items.*.name 与 actors.buffs.*.name，其余（怪物/能力/NPC 等）一律不算
-			if (!(key.startsWith("items.") || key.startsWith("actors.buffs."))) continue;
+		//字池只收录「用得上」的字：出现在可合成物品名、可合成 Buff 名、
+		//属性词及其别名里的汉字。名字里拆出来但合成用不到的字一律不进池子。
+		ArrayList<String> sources = new ArrayList<>();
+		for (ItemEntry e : itemEntries) sources.add(e.name);
+		for (BuffEntry e : buffEntries) sources.add(e.name);
+		for (StatEntry e : statEntries) sources.add(e.name);
+		for (String alias : STAT_ALIASES) sources.add(alias);
 
-			for (char c : e.getValue().toCharArray()) {
+		LinkedHashMap<Character, Integer> weights = new LinkedHashMap<>();
+		for (String name : sources) {
+			for (char c : name.toCharArray()) {
 				if (!isHan(c)) continue;
 				Integer w = weights.get(c);
 				weights.put(c, w == null ? 1 : w + 1);
@@ -224,8 +230,8 @@ public class HanziDB {
 	@SuppressWarnings("unchecked")
 	private static boolean addItemClass(LinkedHashSet<Class<?>> seen, Class<?> c) {
 		if (c == null || !Item.class.isAssignableFrom(c)) return false;
-		//护符是通关剧情物品，不放进合成目录
-		if (c == Amulet.class || c == Gold.class) return false;
+		//金币不进合成目录（护符按需求允许合成）
+		if (c == Gold.class) return false;
 		if (!seen.add(c)) return false;
 		if (!instantiable(c)) return false;
 

@@ -123,6 +123,27 @@ public class ItemSynthesizer extends Item {
 		}
 	}
 
+	/** 扣字：有真字就用真字，没有就用万用字顶替。 */
+	public void consumeCost(char[] cost) {
+		int wildcardNeeded = 0;
+		for (char c : cost) {
+			if (c == HanziDB.WILDCARD) continue;
+			int owned = count(c);
+			if (owned > 0) {
+				if (owned == 1) glyphs.remove(c);
+				else glyphs.put(c, owned - 1);
+			} else {
+				wildcardNeeded++;
+			}
+		}
+		for (int i = 0; i < wildcardNeeded; i++) {
+			int wild = count(HanziDB.WILDCARD);
+			if (wild <= 0) break;
+			if (wild == 1) glyphs.remove(HanziDB.WILDCARD);
+			else glyphs.put(HanziDB.WILDCARD, wild - 1);
+		}
+	}
+
 	/** 用于界面显示：把字库里的字拼成一行文本，例如 "力×2 量×1"。 */
 	public String glyphSummary(int maxEntries) {
 		StringBuilder sb = new StringBuilder();

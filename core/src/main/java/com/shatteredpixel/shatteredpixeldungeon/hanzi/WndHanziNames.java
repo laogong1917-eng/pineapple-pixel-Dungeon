@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
@@ -56,9 +57,15 @@ public class WndHanziNames extends Window {
 
 		RenderedTextBlock title = PixelScene.renderTextBlock("名称表", 9);
 		title.hardlight(TITLE_COLOR);
-		title.setPos((WIDTH - title.width()) / 2, (TTL_HEIGHT - title.height()) / 2);
+		title.setPos((WIDTH - title.width()) / 2, 2);
 		PixelScene.align(title);
 		add(title);
+
+		ColorBlock divider = new ColorBlock(WIDTH - 2 * MARGIN, 1, 0x555555);
+		divider.alpha(0.6f);
+		divider.x = MARGIN;
+		divider.y = TTL_HEIGHT - 3;
+		add(divider);
 
 		Component content = new Component();
 		pane = new ScrollPane(content) {
@@ -74,40 +81,36 @@ public class WndHanziNames extends Window {
 
 		float pos = 1;
 
-		//提示
-		RenderedTextBlock hint = PixelScene.renderTextBlock("点分类查看每个名称还缺哪些字", 6);
+		RenderedTextBlock hint = PixelScene.renderTextBlock("点分类查看每个名称还缺哪些字；关键词可以只输入前两个字", 6);
 		hint.maxWidth(WIDTH - 2 * MARGIN);
 		hint.hardlight(0x999999);
 		hint.setPos(MARGIN, pos);
 		PixelScene.align(hint);
 		content.add(hint);
-		pos = hint.bottom() + 3;
+		pos = hint.bottom() + 4;
 
-		//属性
-		pos = addGroup(content, pos, "属性", countStats(), "力量 / 生命 / 治疗 / 金币", new Runnable() {
+		pos = addGroup(content, pos, "属性", countStats(), null, new Runnable() {
 			@Override
 			public void run() {
 				List<WndHanziCategory.Entry> list = new ArrayList<>();
 				for (HanziDB.StatEntry e : HanziDB.stats()) {
-					list.add(new WndHanziCategory.Entry(e.name, e.cost));
+					list.add(new WndHanziCategory.Entry(e.name, e.cost, e.name));
 				}
 				open("属性", list);
 			}
 		});
 
-		//Buff
 		pos = addGroup(content, pos, "Buff", HanziDB.buffs().size(), "持续类效果", new Runnable() {
 			@Override
 			public void run() {
 				List<WndHanziCategory.Entry> list = new ArrayList<>();
 				for (HanziDB.BuffEntry e : HanziDB.buffs()) {
-					list.add(new WndHanziCategory.Entry(e.name, e.cost));
+					list.add(new WndHanziCategory.Entry(e.name, e.cost, e.name));
 				}
 				open("Buff", list);
 			}
 		});
 
-		//物品分类
 		for (Map.Entry<String, ArrayList<HanziDB.ItemEntry>> entry : HanziDB.itemsByCategory().entrySet()) {
 			final String category = entry.getKey();
 			final ArrayList<HanziDB.ItemEntry> items = entry.getValue();
@@ -116,7 +119,7 @@ public class WndHanziNames extends Window {
 				public void run() {
 					List<WndHanziCategory.Entry> list = new ArrayList<>();
 					for (HanziDB.ItemEntry e : items) {
-						list.add(new WndHanziCategory.Entry(e.name, e.cost));
+						list.add(new WndHanziCategory.Entry(e.name, e.cost, e.keyword));
 					}
 					open(category, list);
 				}
@@ -175,44 +178,63 @@ public class WndHanziNames extends Window {
 			line += " · " + subtitle;
 		}
 
-		Row row = new Row(name, line, onClick);
+		Row row = new Row(name, line, total, affordable, onClick);
 		row.setRect(0, top, WIDTH, row.prefHeight());
 		content.add(row);
 		rows.add(row);
-		return row.bottom() + 3;
+		return row.bottom() + 5;
 	}
 
 	private class Row extends Component {
 
+		private final ColorBlock bg;
 		private final RenderedTextBlock title;
 		private final RenderedTextBlock sub;
+		private final RenderedTextBlock count;
 		private final Runnable onClick;
 
-		Row(String name, String subText, Runnable onClick) {
+		Row(String name, String subText, int total, int affordable, Runnable onClick) {
 			super();
 			this.onClick = onClick;
 
+			bg = new ColorBlock(1, 1, 0x000000);
+			bg.alpha(0.30f);
+			add(bg);
+
 			title = PixelScene.renderTextBlock(name, 8);
-			title.maxWidth(WIDTH - 2 * MARGIN);
+			title.maxWidth(WIDTH - 2 * MARGIN - 18);
+			title.hardlight(0xFFFFFF);
 			add(title);
 
 			sub = PixelScene.renderTextBlock(subText, 6);
-			sub.maxWidth(WIDTH - 2 * MARGIN);
-			sub.hardlight(0xAAAAAA);
+			sub.maxWidth(WIDTH - 2 * MARGIN - 18);
+			sub.hardlight(affordable > 0 ? 0x8CCB8C : 0x9A9A9A);
 			add(sub);
+
+			count = PixelScene.renderTextBlock(Integer.toString(total), 7);
+			count.hardlight(0xBBAA55);
+			add(count);
 		}
 
 		float prefHeight() {
-			return title.height() + sub.height() + 4;
+			return title.height() + sub.height() + 11;
 		}
 
 		@Override
 		protected void layout() {
 			super.layout();
-			title.setPos(MARGIN, y);
-			sub.setPos(MARGIN, y + title.height() + 1);
+
+			bg.x = x;
+			bg.y = y;
+			bg.size(width, height);
+
+			title.setPos(x + MARGIN + 3, y + 4);
+			sub.setPos(x + MARGIN + 2, title.bottom() + 1);
+			count.setPos(right() - MARGIN - 3 - count.width(), y + 4 + (title.height() - count.height()) / 2);
+
 			PixelScene.align(title);
 			PixelScene.align(sub);
+			PixelScene.align(count);
 		}
 
 		boolean click(float x, float y) {

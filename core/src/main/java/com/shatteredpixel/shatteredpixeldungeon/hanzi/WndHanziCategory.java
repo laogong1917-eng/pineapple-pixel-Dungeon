@@ -25,13 +25,13 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.ui.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 某一分类下的名称列表：每行显示名称 + 当前字库还差哪些字。
+ * 某一分类下的名称列表：名称、关键词，以及当前字库还差哪些字。
  */
 public class WndHanziCategory extends Window {
 
@@ -44,14 +44,15 @@ public class WndHanziCategory extends Window {
 	public static class Entry {
 		public final String name;
 		public final char[] cost;
+		public final String keyword;
 
-		public Entry(String name, char[] cost) {
+		public Entry(String name, char[] cost, String keyword) {
 			this.name = name;
 			this.cost = cost;
+			this.keyword = keyword;
 		}
 	}
 
-	private final ArrayList<Row> rows = new ArrayList<>();
 	private ScrollPane pane;
 
 	public WndHanziCategory(ItemSynthesizer synth, String title, List<Entry> entries) {
@@ -62,9 +63,15 @@ public class WndHanziCategory extends Window {
 		RenderedTextBlock titleTxt = PixelScene.renderTextBlock(title, 9);
 		titleTxt.maxWidth(WIDTH - 2 * MARGIN);
 		titleTxt.hardlight(TITLE_COLOR);
-		titleTxt.setPos((WIDTH - titleTxt.width()) / 2, (TTL_HEIGHT - titleTxt.height()) / 2);
+		titleTxt.setPos((WIDTH - titleTxt.width()) / 2, 2);
 		PixelScene.align(titleTxt);
 		add(titleTxt);
+
+		ColorBlock divider = new ColorBlock(WIDTH - 2 * MARGIN, 1, 0x555555);
+		divider.alpha(0.6f);
+		divider.x = MARGIN;
+		divider.y = TTL_HEIGHT - 3;
+		add(divider);
 
 		Component content = new Component();
 		pane = new ScrollPane(content) {
@@ -75,13 +82,12 @@ public class WndHanziCategory extends Window {
 		};
 		add(pane);
 
-		float pos = 1;
+		float pos = 2;
 		for (Entry e : entries) {
 			Row row = new Row(synth, e);
 			row.setRect(0, pos, WIDTH, row.prefHeight());
 			content.add(row);
-			rows.add(row);
-			pos = row.bottom() + 3;
+			pos = row.bottom() + 2;
 		}
 
 		content.setSize(WIDTH, pos);
@@ -96,44 +102,65 @@ public class WndHanziCategory extends Window {
 
 	private class Row extends Component {
 
+		private final ColorBlock bg;
 		private final RenderedTextBlock nameTxt;
-		private final RenderedTextBlock needTxt;
+		private final RenderedTextBlock keywordTxt;
+		private final RenderedTextBlock statusTxt;
 
 		Row(ItemSynthesizer synth, Entry e) {
 			super();
 
+			bg = new ColorBlock(1, 1, 0x2E2E2E);
+			bg.alpha(0.45f);
+			add(bg);
+
 			nameTxt = PixelScene.renderTextBlock(e.name, 7);
-			nameTxt.maxWidth(WIDTH - 2 * MARGIN);
+			nameTxt.maxWidth(WIDTH - 2 * MARGIN - 4);
+			nameTxt.hardlight(0xFFFFFF);
 			add(nameTxt);
+
+			keywordTxt = PixelScene.renderTextBlock("关键词 " + e.keyword, 6);
+			keywordTxt.maxWidth(WIDTH - 2 * MARGIN - 4);
+			keywordTxt.hardlight(0xBBAA55);
+			add(keywordTxt);
 
 			String missing = HanziDB.missingText(synth.glyphMap(), e.cost);
 			String line;
 			int color;
 			if (missing == null) {
 				line = "可合成";
-				color = 0x66FF66;
+				color = 0x66DD66;
 			} else {
 				line = "缺 " + missing;
 				color = 0xFF7777;
 			}
 
-			needTxt = PixelScene.renderTextBlock(line, 6);
-			needTxt.maxWidth(WIDTH - 2 * MARGIN);
-			needTxt.hardlight(color);
-			add(needTxt);
+			statusTxt = PixelScene.renderTextBlock(line, 6);
+			statusTxt.maxWidth(WIDTH - 2 * MARGIN - 4);
+			statusTxt.hardlight(color);
+			add(statusTxt);
 		}
 
 		float prefHeight() {
-			return nameTxt.height() + needTxt.height() + 5;
+			return nameTxt.height() + keywordTxt.height() + statusTxt.height() + 15;
 		}
 
 		@Override
 		protected void layout() {
 			super.layout();
-			nameTxt.setPos(MARGIN, y);
-			needTxt.setPos(MARGIN, y + nameTxt.height() + 2);
+
+			bg.x = x;
+			bg.y = y;
+			bg.size(width, height);
+
+			float left = x + MARGIN + 3;
+			nameTxt.setPos(left, y + 4);
+			keywordTxt.setPos(left, nameTxt.bottom() + 2);
+			statusTxt.setPos(left, keywordTxt.bottom() + 2);
+
 			PixelScene.align(nameTxt);
-			PixelScene.align(needTxt);
+			PixelScene.align(keywordTxt);
+			PixelScene.align(statusTxt);
 		}
 	}
 }

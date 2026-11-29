@@ -58,11 +58,15 @@ public class HanziItem extends Item {
 
 	@Override
 	public String name() {
+		if (glyph == HanziDB.WILDCARD) return "万用字";
 		return "汉字·" + glyph;
 	}
 
 	@Override
 	public String desc() {
+		if (glyph == HanziDB.WILDCARD) {
+			return "一枚万用字。合成时它可以顶替任意一个汉字，缺什么字都能用它补上。";
+		}
 		return "从地牢的物品名称中拆下来的一个字：『" + glyph + "』。\n\n"
 				+ "拾取后会存入物品合成器，可以在那里用它拼出装备、卷轴、药剂，也能拼出增益或诅咒，甚至直接强化自身。";
 	}
@@ -96,7 +100,11 @@ public class HanziItem extends Item {
 			if (synth != null) {
 				synth.addGlyph(glyph);
 				Sample.INSTANCE.play(Assets.Sounds.ITEM);
-				GLog.i("『%s』已存入物品合成器（共 %d 个字）", glyph, synth.totalGlyphs());
+				if (glyph == HanziDB.WILDCARD) {
+					GLog.i("万用字已存入物品合成器（共 %d 字）", synth.totalGlyphs());
+				} else {
+					GLog.i("『%s』已存入物品合成器（共 %d 个字）", glyph, synth.totalGlyphs());
+				}
 				return true;
 			}
 		}

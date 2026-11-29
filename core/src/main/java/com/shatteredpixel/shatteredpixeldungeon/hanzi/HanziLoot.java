@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.watabou.utils.Random;
 
 /**
  * 「汉字地牢」挑战的战利品规则：
@@ -57,7 +58,13 @@ public class HanziLoot {
 		return true;
 	}
 
+	//万用字出现概率
+	private static final float WILDCARD_CHANCE = 0.05f;
+
 	public static Item randomLoot() {
+		if (Random.Float() < WILDCARD_CHANCE) {
+			return new HanziItem(HanziDB.WILDCARD);
+		}
 		return new HanziItem(HanziDB.randomChar());
 	}
 

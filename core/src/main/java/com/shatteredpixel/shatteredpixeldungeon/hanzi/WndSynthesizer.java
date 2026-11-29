@@ -60,6 +60,7 @@ public class WndSynthesizer extends Window {
 	private RenderedTextBlock status;
 	private ScrollPane pane;
 	private final ArrayList<Row> rows = new ArrayList<>();
+	private final ArrayList<HanziDB.ItemEntry> keywordMatches = new ArrayList<>();
 
 	private String statusText = "";
 	private int statusColor = 0xAAAAAA;
@@ -174,11 +175,24 @@ public class WndSynthesizer extends Window {
 			return;
 		}
 
+		//模糊合成：名字开头最多两个字的「关键词」
+		keywordMatches.clear();
+		List<HanziDB.ItemEntry> byKeyword = HanziDB.itemsByKeyword(q);
+		if (byKeyword.size() == 1) {
+			HanziDB.ItemEntry target = byKeyword.get(0);
+			craftItem(target, HanziDB.hanChars(target.keyword));
+			return;
+		} else if (byKeyword.size() > 1) {
+			keywordMatches.addAll(byKeyword);
+			setStatus("关键词「" + q + "」对应 " + byKeyword.size() + " 个物品，选一个：", 0xFFCC44);
+			return;
+		}
+
 		List<HanziDB.ItemEntry> itemCandidates = HanziDB.itemCandidates(q, 8);
 		List<HanziDB.BuffEntry> buffCandidates = HanziDB.buffCandidates(q, 8);
 
 		if (itemCandidates.isEmpty() && buffCandidates.isEmpty()) {
-			setStatus("没有叫「" + q + "」的物品、Buff 或属性。", 0xFF7777);
+			setStatus("没有叫「" + q + "」的物品、Buff、属性或关键词。", 0xFF7777);
 		} else {
 			setStatus("没有完全匹配「" + q + "」，点下面的候选来合成：", 0xFFCC44);
 		}
@@ -205,7 +219,7 @@ public class WndSynthesizer extends Window {
 			return;
 		}
 
-		synth.consume(cost);
+		synth.consumeCost(cost);
 		if (!item.collect()) {
 			Dungeon.level.drop(item, Dungeon.hero.pos).sprite.drop();
 		}
@@ -213,6 +227,7 @@ public class WndSynthesizer extends Window {
 		GLog.p("合成出：%s（消耗 %d 个字）", entry.name, cost.length);
 		setStatus("合成成功：" + entry.name + "（消耗 " + cost.length + " 个字）", 0x77FF77);
 		query = "";
+		keywordMatches.clear();
 	}
 
 	private void craftBuff(HanziDB.BuffEntry entry, char[] cost) {
@@ -227,10 +242,11 @@ public class WndSynthesizer extends Window {
 			return;
 		}
 
-		synth.consume(cost);
+		synth.consumeCost(cost);
 		GLog.p("获得 Buff：%s（消耗 %d 个字）", entry.name, cost.length);
 		setStatus("获得 Buff：" + entry.name + "（消耗 " + cost.length + " 个字）", 0x77FF77);
 		query = "";
+		keywordMatches.clear();
 	}
 
 	private void applyStat(HanziDB.StatEntry entry, char[] cost) {
@@ -245,17 +261,20 @@ public class WndSynthesizer extends Window {
 			return;
 		}
 
-		synth.consume(cost);
+		synth.consumeCost(cost);
 		GLog.p("属性强化：%s（消耗 %d 个字）", entry.name, cost.length);
 		setStatus("属性强化：" + entry.name + "（消耗 " + cost.length + " 个字，次数不限）", 0x77FF77);
 		query = "";
+		keywordMatches.clear();
 	}
 
 	// ------------------------------------------------------------ 列表
 
 	private void rebuild() {
 		status.text(statusText.isEmpty()
-				? "字库 " + synth.totalGlyphs() + " 字 · " + synth.distinctGlyphs() + " 种。输入名字即可合成。"
+				? "字库 " + synth.totalGlyphs() + " 字 · " + synth.distinctGlyphs() + " 种"
+					+ (synth.count(HanziDB.WILDCARD) > 0 ? " · ＊×" + synth.count(HanziDB.WILDCARD) : "")
+					+ "。输入名字或关键词即可合成。"
 				: statusText);
 		status.hardlight(statusColor);
 		PixelScene.align(status);
@@ -287,20 +306,28 @@ public class WndSynthesizer extends Window {
 		float pos = 1;
 
 		//没写全名时：把候选放在最上面
-		List<HanziDB.ItemEntry> itemCandidates = query.isEmpty()
-				? new ArrayList<HanziDB.ItemEntry>()
-				: HanziDB.itemCandidates(query, 8);
+		List<HanziDB.ItemEntry> itemCandidates;
+		if (!keywordMatches.isEmpty()) {
+			itemCandidates = new ArrayList<>(keywordMatches);
+		} else {
+			itemCandidates = query.isEmpty()
+					? new ArrayList<HanziDB.ItemEntry>()
+					: HanziDB.itemCandidates(query, 8);
+		}
 		List<HanziDB.BuffEntry> buffCandidates = query.isEmpty()
 				? new ArrayList<HanziDB.BuffEntry>()
 				: HanziDB.buffCandidates(query, 8);
 
+		final boolean byKeyword = !keywordMatches.isEmpty();
 		for (final HanziDB.ItemEntry entry : itemCandidates) {
-			pos = addRow(content, pos, entry.name, entry.cost, true, "物品", new Runnable() {
-				@Override
-				public void run() {
-					craftItem(entry, entry.cost);
-				}
-			});
+			final char[] cost = byKeyword ? HanziDB.hanChars(entry.keyword) : entry.cost;
+			pos = addRow(content, pos, entry.name, cost, true,
+					byKeyword ? "关键词" : "物品", new Runnable() {
+						@Override
+						public void run() {
+							craftItem(entry, cost);
+						}
+					});
 		}
 		for (final HanziDB.BuffEntry entry : buffCandidates) {
 			pos = addRow(content, pos, entry.name, entry.cost, true, "Buff", new Runnable() {

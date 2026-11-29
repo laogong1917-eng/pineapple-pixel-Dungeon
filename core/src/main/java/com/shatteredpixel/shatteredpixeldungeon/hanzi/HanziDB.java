@@ -61,6 +61,9 @@ public class HanziDB {
 	//属性词别名：输入这些也能触发对应属性，扣的是实际输入的字
 	private static final String[] STAT_ALIASES = {"回血", "回复", "力气"};
 
+	//万用字：合成时能顶替任意一个汉字
+	public static final char WILDCARD = '＊';
+
 	//关键汉字：属性词/别名，以及「升级」这类只出现在极少数名字里、
 	//但玩家经常要用的字。它们额外获得 PRIORITY_BONUS 的掉落权重。
 	private static final String PRIORITY_CHARS = "力量生命治疗金币升级回血回复力气";
@@ -87,6 +90,8 @@ public class HanziDB {
 		public final Class<? extends Item> cls;
 		public final String name;
 		public final char[] cost;
+		//关键词：名字开头最多两个字，输入它也能合成（模糊合成），只消耗这两个字
+		public final String keyword;
 		public final String category;
 		//只能靠完整名字输入合成，不出现在「名字包含即候选」的列表里
 		public final boolean exactOnly;
@@ -101,6 +106,7 @@ public class HanziDB {
 			this.cost = cost;
 			this.category = category;
 			this.exactOnly = exactOnly;
+			this.keyword = new String(cost, 0, Math.min(2, cost.length));
 		}
 	}
 
@@ -488,6 +494,19 @@ public class HanziDB {
 		return null;
 	}
 
+	/** 模糊合成：输入物品名字开头的关键字（最多两字）。 */
+	public static List<ItemEntry> itemsByKeyword(String text) {
+		ensureLoaded();
+		ArrayList<ItemEntry> out = new ArrayList<>();
+		String q = normalize(text);
+		if (q.isEmpty()) return out;
+		for (ItemEntry e : itemEntries) {
+			if (e.exactOnly) continue;
+			if (normalize(e.keyword).equals(q)) out.add(e);
+		}
+		return out;
+	}
+
 	public static BuffEntry buffByExactName(String text) {
 		ensureLoaded();
 		String q = normalize(text);
@@ -536,6 +555,19 @@ public class HanziDB {
 			Integer n = need.get(c);
 			need.put(c, n == null ? 1 : n + 1);
 		}
+
+		int shortfall = 0;
+		for (Map.Entry<Character, Integer> e : need.entrySet()) {
+			int owned = have.containsKey(e.getKey()) ? have.get(e.getKey()) : 0;
+			if (owned < e.getValue()) shortfall += e.getValue() - owned;
+		}
+
+		Integer wild = have.get(WILDCARD);
+		int wildCount = wild == null ? 0 : wild;
+
+		//万用字够抵，就不算缺
+		if (shortfall <= wildCount) return null;
+
 		StringBuilder sb = new StringBuilder();
 		for (Map.Entry<Character, Integer> e : need.entrySet()) {
 			int owned = have.containsKey(e.getKey()) ? have.get(e.getKey()) : 0;
@@ -544,7 +576,10 @@ public class HanziDB {
 				sb.append(e.getKey()).append('×').append(e.getValue() - owned);
 			}
 		}
-		return sb.length() == 0 ? null : sb.toString();
+		if (wildCount > 0) {
+			sb.append("（＊可抵 ").append(wildCount).append('）');
+		}
+		return sb.toString();
 	}
 
 	// ---------------------------------------------------------------- 消耗判定
@@ -563,11 +598,16 @@ public class HanziDB {
 			if (idx == -1) { keys[distinct] = c; idx = distinct; distinct++; }
 			need[idx]++;
 		}
+		int shortfall = 0;
 		for (int i = 0; i < distinct; i++) {
+			if (keys[i] == WILDCARD) continue;
 			Integer n = have.get(keys[i]);
-			if (n == null || n < need[i]) return false;
+			int owned = n == null ? 0 : n;
+			if (owned < need[i]) shortfall += need[i] - owned;
 		}
-		return true;
+		if (shortfall == 0) return true;
+		Integer wild = have.get(WILDCARD);
+		return wild != null && wild >= shortfall;
 	}
 
 	public static String costText(char[] cost) {

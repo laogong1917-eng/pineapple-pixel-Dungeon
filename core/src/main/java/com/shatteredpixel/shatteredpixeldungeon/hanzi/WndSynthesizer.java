@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.hanzi;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -65,6 +66,7 @@ public class WndSynthesizer extends Window {
 
 	private boolean rebuildPending = false;
 	private String query = "";
+	private int listTop = 40;
 
 	public WndSynthesizer(ItemSynthesizer synth) {
 		super();
@@ -92,7 +94,7 @@ public class WndSynthesizer extends Window {
 			@Override
 			protected void onClick() {
 				super.onClick();
-				GameScene.show(new WndHanziNames());
+				ShatteredPixelDungeon.scene().addToFront(new WndHanziNames());
 			}
 		};
 		names.setRect(MARGIN + 80, TTL_HEIGHT, WIDTH - 2 * MARGIN - 80, BTN_HEIGHT);
@@ -103,8 +105,16 @@ public class WndSynthesizer extends Window {
 		status.setPos(MARGIN, TTL_HEIGHT + BTN_HEIGHT + 2);
 		add(status);
 
-		rebuild();
+		//先确定窗口尺寸/摄像机位置，ScrollPane 的 layout 依赖它
 		resize(WIDTH, HEIGHT);
+		rebuild();
+	}
+
+	@Override
+	public void offset(int xOffset, int yOffset) {
+		super.offset(xOffset, yOffset);
+		//窗口被拖动/键盘弹出后，滚动区的摄像机需要重新对齐
+		if (pane != null) pane.setRect(0, listTop, WIDTH, HEIGHT - listTop);
 	}
 
 	//重建列表要推迟到下一帧，避免在行/按钮的点击回调里销毁自己
@@ -120,7 +130,9 @@ public class WndSynthesizer extends Window {
 	// ------------------------------------------------------------ 输入
 
 	private void openInput() {
-		GameScene.show(new WndTextInput("输入要合成的文字",
+		//用 addToFront 而不是 GameScene.show：后者会先关掉合成器窗口，
+		//玩家输完字回来就看不到结果提示了
+		ShatteredPixelDungeon.scene().addToFront(new WndTextInput("输入要合成的文字",
 				"输入物品全名、Buff 名或属性词（力量 / 生命 / 治疗 / 金币），会消耗对应的汉字。\n只输入一部分时会列出候选。",
 				"", 24, false, "合成", "取消") {
 			@Override
@@ -248,7 +260,7 @@ public class WndSynthesizer extends Window {
 		status.hardlight(statusColor);
 		PixelScene.align(status);
 
-		int listTop = (int) status.bottom() + 2;
+		listTop = (int) status.bottom() + 2;
 		if (listTop > HEIGHT - MIN_LIST) listTop = HEIGHT - MIN_LIST;
 
 		if (pane != null) {
@@ -269,7 +281,7 @@ public class WndSynthesizer extends Window {
 				}
 			}
 		};
-		pane.setRect(0, listTop, WIDTH, HEIGHT - listTop);
+		//必须先 add 再 setRect：ScrollPane.layout() 需要自己已经有 camera
 		add(pane);
 
 		float pos = 1;
@@ -315,6 +327,7 @@ public class WndSynthesizer extends Window {
 		pos = bankTxt.bottom() + 2;
 
 		content.setSize(WIDTH, pos);
+		pane.setRect(0, listTop, WIDTH, HEIGHT - listTop);
 	}
 
 	private String bankText() {

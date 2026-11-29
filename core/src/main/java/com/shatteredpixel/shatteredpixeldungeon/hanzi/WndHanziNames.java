@@ -37,6 +37,8 @@ public class WndHanziNames extends Window {
 	private static final int MARGIN = 2;
 	private static final int HEIGHT = 170;
 
+	private ScrollPane pane;
+
 	public WndHanziNames() {
 		super();
 
@@ -48,10 +50,13 @@ public class WndHanziNames extends Window {
 		PixelScene.align(title);
 		add(title);
 
+		//先确定窗口尺寸/摄像机位置，ScrollPane 的 layout 依赖它
+		resize(WIDTH, HEIGHT);
+
 		Component content = new Component();
 
-		ScrollPane pane = new ScrollPane(content);
-		pane.setRect(0, TTL_HEIGHT, WIDTH, HEIGHT - TTL_HEIGHT);
+		pane = new ScrollPane(content);
+		//必须先 add 再 setRect：ScrollPane.layout() 需要自己已经有 camera
 		add(pane);
 
 		StringBuilder sb = new StringBuilder();
@@ -78,7 +83,12 @@ public class WndHanziNames extends Window {
 		content.add(list);
 
 		content.setSize(WIDTH, list.bottom() + 2);
+		pane.setRect(0, TTL_HEIGHT, WIDTH, HEIGHT - TTL_HEIGHT);
+	}
 
-		resize(WIDTH, HEIGHT);
+	@Override
+	public void offset(int xOffset, int yOffset) {
+		super.offset(xOffset, yOffset);
+		if (pane != null) pane.setRect(0, TTL_HEIGHT, WIDTH, HEIGHT - TTL_HEIGHT);
 	}
 }

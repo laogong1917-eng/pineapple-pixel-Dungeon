@@ -2,7 +2,9 @@ package com.shatteredpixel.shatteredpixeldungeon.world;
 
 import com.watabou.utils.PathFinder;
 
-import java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.PriorityQueue;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.PriorityQueue;
 
 /**
  * 世界坐标寻路门面：调用方用世界坐标，内部映射到当前窗口的 PathFinder，

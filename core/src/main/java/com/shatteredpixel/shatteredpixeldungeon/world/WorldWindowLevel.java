@@ -362,6 +362,7 @@ public class WorldWindowLevel extends Level {
 		ArrayList<Mob> escaped = new ArrayList<>();
 		for (Mob m : new ArrayList<>(mobs)) {
 			m.shiftWorldCell(shift);
+			m.refreshWorldTarget();
 			if (m.pos < 0 || m.pos >= length()
 					|| m.pos % W <= 0 || m.pos % W >= W - 1
 					|| m.pos / W <= 0 || m.pos / W >= H - 1) {

@@ -128,6 +128,7 @@ public abstract class Mob extends Char {
 	public Class<? extends CharSprite> spriteClass;
 	
 	protected int target = -1;
+	public int worldTargetX = Integer.MIN_VALUE, worldTargetY = Integer.MIN_VALUE;
 	
 	public int defenseSkill = 0;
 	
@@ -713,6 +714,19 @@ public abstract class Mob extends Char {
 		}
 	}
 	
+	public void setTargetWorld(int wx, int wy) {
+		worldTargetX = wx; worldTargetY = wy;
+		target = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel
+				? ((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).localOf(wx, wy) : -1;
+	}
+
+	public void refreshWorldTarget() {
+		if (worldTargetX == Integer.MIN_VALUE) return;
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			target = ((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).localOf(worldTargetX, worldTargetY);
+		}
+	}
+
 	protected boolean getFurther( int target ) {
 		if (rooted || target == pos) {
 			return false;
@@ -873,7 +887,7 @@ public abstract class Mob extends Char {
 			if (state != HUNTING) {
 				alerted = true;
 				aggro(enemy);
-				target = enemy.pos;
+				setTargetWorld(enemy.worldX(), enemy.worldY());
 			} else {
 				recentlyAttackedBy.add(enemy);
 			}
@@ -1295,7 +1309,7 @@ public abstract class Mob extends Char {
 				enemySeen = true;
 				notice();
 				state = HUNTING;
-				target = enemy.pos;
+				setTargetWorld(enemy.worldX(), enemy.worldY());
 			} else {
 				notice();
 				state = WANDERING;
@@ -1334,7 +1348,7 @@ public abstract class Mob extends Char {
 			notice();
 			alerted = true;
 			state = HUNTING;
-			target = enemy.pos;
+			setTargetWorld(enemy.worldX(), enemy.worldY());
 			
 			return true;
 		}
@@ -1373,7 +1387,7 @@ public abstract class Mob extends Char {
 			if (enemyInFOV && !isCharmedBy( enemy ) && canAttack( enemy )) {
 
 				recentlyAttackedBy.clear();
-				target = enemy.pos;
+				setTargetWorld(enemy.worldX(), enemy.worldY());
 				return doAttack( enemy );
 
 			} else {
@@ -1385,7 +1399,7 @@ public abstract class Mob extends Char {
 				}
 
 				if (enemyInFOV) {
-					target = enemy.pos;
+					setTargetWorld(enemy.worldX(), enemy.worldY());
 				} else if (enemy == null) {
 					sprite.showLost();
 					state = WANDERING;
@@ -1414,7 +1428,7 @@ public abstract class Mob extends Char {
 					if (ch != null && ch.isActive() && Actor.chars().contains(ch) && alignment != ch.alignment && fieldOfView[ch.pos] && ch.invisible == 0 && !isCharmedBy(ch)) {
 						if (canAttack(ch) || enemy == null || Dungeon.level.distance(pos, ch.pos) < Dungeon.level.distance(pos, enemy.pos)) {
 							enemy = ch;
-							target = ch.pos;
+							setTargetWorld(ch.worldX(), ch.worldY());
 							swapped = true;
 						}
 					}
@@ -1475,7 +1489,7 @@ public abstract class Mob extends Char {
 		@Override
 		public boolean act(boolean enemyInFOV, boolean justAlerted) {
 			if (enemyInFOV){
-				target = enemy.pos;
+				setTargetWorld(enemy.worldX(), enemy.worldY());
 			} else {
 				//we lose our target BEFORE reaching their last known position
 				if (Dungeon.level.distance(pos, target) <= 1){
@@ -1510,7 +1524,7 @@ public abstract class Mob extends Char {
 			
 			//if enemy isn't in FOV, keep running from their previous position.
 			} else if (enemyInFOV) {
-				target = enemy.pos;
+				setTargetWorld(enemy.worldX(), enemy.worldY());
 			}
 
 			int oldPos = pos;

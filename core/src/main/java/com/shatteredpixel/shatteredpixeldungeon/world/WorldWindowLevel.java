@@ -47,7 +47,7 @@ public class WorldWindowLevel extends Level {
 
 	//正在平移时不要重入
 	private boolean rebasing = false;
-	public final java.util.HashSet<Long> worldSeen = new java.util.HashSet<>();
+	public final WorldVisited worldSeen = new WorldVisited();
 
 	private static long worldKey(int wx, int wy) {
 		return ((long) wx << 32) | (wy & 0xffffffffL);
@@ -339,7 +339,7 @@ public class WorldWindowLevel extends Level {
 				int c = y * W + x;
 				heroFOV[c] = true;
 				visited[c] = true;
-				worldSeen.add(worldKey(worldX + x, worldY + y));
+				worldSeen.mark(worldX + x, worldY + y);
 			}
 		}
 		GameScene.markWorldFogDirty(full);
@@ -359,7 +359,7 @@ public class WorldWindowLevel extends Level {
 		shiftInto(heroFOV, dx, dy);
 		for (int yy = 0; yy < H; yy++) {
 			for (int xx = 0; xx < W; xx++) {
-				if (worldSeen.contains(worldKey(worldX + xx, worldY + yy))) visited[yy * W + xx] = true;
+				if (worldSeen.contains(worldX + xx, worldY + yy)) visited[yy * W + xx] = true;
 			}
 		}
 		if (discoverable != null) shiftInto(discoverable, dx, dy);
@@ -457,10 +457,7 @@ public class WorldWindowLevel extends Level {
 		bundle.put(WORLD_X, worldX);
 		bundle.put(WORLD_Y, worldY);
 		bundle.put(ENTRANCE, entrance);
-		long[] seen = new long[worldSeen.size()];
-		int si = 0;
-		for (long k : worldSeen) seen[si++] = k;
-		bundle.put(WORLD_SEEN, seen);
+		bundle.put(WORLD_SEEN, worldSeen.serialize());
 	}
 
 	@Override
@@ -473,7 +470,7 @@ public class WorldWindowLevel extends Level {
 		visualWorldY = worldY;
 		if (bundle.contains(ENTRANCE)) entrance = bundle.getInt(ENTRANCE);
 		if (bundle.contains(WORLD_SEEN)) {
-			for (long k : bundle.getLongArray(WORLD_SEEN)) worldSeen.add(k);
+			worldSeen.load(bundle.getLongArray(WORLD_SEEN));
 		}
 		rebuildDecor();
 	}

@@ -397,9 +397,14 @@ public class WorldWindowLevel extends Level {
 	}
 
 	private void rebuildDecor() {
-		for (int i = 0; i < map.length; i++) {
+		int w = width(), h = height();
+		if (decor == null || decor.length != w * h) {
+			decor = new int[w * h];
+		}
+		int n = Math.min(w * h, map.length);
+		for (int i = 0; i < n; i++) {
 			decor[i] = map[i] == Terrain.GRASS
-					? decorFor(worldX + i % W, worldY + i / W) : -1;
+					? decorFor(worldX + i % w, worldY + i / w) : -1;
 		}
 	}
 }

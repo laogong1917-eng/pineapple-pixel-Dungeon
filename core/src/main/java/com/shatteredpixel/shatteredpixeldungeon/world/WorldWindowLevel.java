@@ -336,6 +336,7 @@ public class WorldWindowLevel extends Level {
 			for (int x = Math.max(1, hx - 20); x <= Math.min(W - 2, hx + 20); x++) {
 				int dx = x - hx, dy = y - hy;
 				if (dx * dx + dy * dy > r2) continue;
+				if (!lineOfSight(hx, hy, x, y)) continue;
 				int c = y * W + x;
 				heroFOV[c] = true;
 				visited[c] = true;
@@ -345,8 +346,23 @@ public class WorldWindowLevel extends Level {
 		GameScene.markWorldFogDirty(full);
 	}
 
-	private void rebase(int dx, int dy) {
-		worldX += dx;
+	/** 世界坐标 Bresenham 视线：途中碰到 LOS_BLOCKING 格就不可见。 */
+	private boolean lineOfSight(int x0, int y0, int x1, int y1) {
+		int dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+		int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+		int err = dx - dy;
+		int x = x0, y = y0;
+		while (x != x1 || y != y1) {
+			int e2 = 2 * err;
+			if (e2 > -dy) { err -= dy; x += sx; }
+			if (e2 < dx) { err += dx; y += sy; }
+			if (x == x1 && y == y1) return true;
+			if (losBlockingAtWorld(worldX + x, worldY + y)) return false;
+		}
+		return true;
+	}
+
+	private void rebase(int dx, int dy) {		worldX += dx;
 		worldY += dy;
 		fillWindow();
 		buildFlagMaps();

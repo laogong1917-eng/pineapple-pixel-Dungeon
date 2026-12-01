@@ -72,7 +72,10 @@ public final class WorldPathFinder {
 	public static boolean buildDistanceMapWorld(WorldWindowLevel level, int targetWx, int targetWy,
 	                                            boolean[] passable, int maxDist) {
 		int to = level.localOf(targetWx, targetWy);
-		if (to < 0) return false;
+		if (to < 0) {
+			PathFinder.clearDistance();
+			return false;
+		}
 		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, to, passable, maxDist);
 		return true;
 	}

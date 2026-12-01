@@ -50,6 +50,10 @@ public class PathFinder {
 	public static int[] CIRCLE4;
 	public static int[] CIRCLE8;
 	
+	public static void clearDistance() {
+		if (distance != null) Arrays.fill(distance, Integer.MAX_VALUE);
+	}
+
 	public static void setMapSize( int width, int height ) {
 		
 		PathFinder.width = width;

@@ -62,7 +62,7 @@ public class WorldWindowLevel extends Level {
 		this.generator = new WorldGenerator(seed);
 		this.cache = new ChunkCache(generator, 64);
 		this.decor = new int[W * H];
-		viewDistance = 8;
+		viewDistance = 20;
 	}
 
 	@Override
@@ -255,7 +255,10 @@ public class WorldWindowLevel extends Level {
 		int hy = Dungeon.hero.pos / W;
 		int dx = hx < MARGIN ? -SHIFT : hx >= W - MARGIN ? SHIFT : 0;
 		int dy = hy < MARGIN ? -SHIFT : hy >= H - MARGIN ? SHIFT : 0;
-		if (dx == 0 && dy == 0) return;
+		if (dx == 0 && dy == 0) {
+			Dungeon.observe();
+			return;
+		}
 
 		rebasing = true;
 		try {

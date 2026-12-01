@@ -955,13 +955,6 @@ public class GameScene extends PixelScene {
 			//世界模式锁死相机：禁止拖边看未渲染地形，圆形视野始终以玩家为中心
 			Camera.main.edgeScroll.set(0);
 			Camera.main.setFollowDeadzone(0);
-			if (Dungeon.hero != null && Dungeon.hero.sprite != null) {
-				com.watabou.utils.PointF c = Dungeon.hero.sprite.center();
-				Camera.main.snapTo(c);
-				if (coneMask != null) {
-					coneMask.follow(Dungeon.hero.pos, Dungeon.hero.previousPos(), c.x, c.y);
-				}
-			}
 		}
 		if (worldView != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			worldView.follow((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level, Camera.main);

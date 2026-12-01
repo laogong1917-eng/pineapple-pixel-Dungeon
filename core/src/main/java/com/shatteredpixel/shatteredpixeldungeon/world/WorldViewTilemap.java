@@ -10,7 +10,7 @@ import com.watabou.noosa.TextureFilm;
  * 8 格以上、或世界窗口平移时才重填；普通移动/拖镜头只移动相机，不重算区块。
  */
 public class WorldViewTilemap extends Tilemap {
-	public static final int VIEW_W = 64, VIEW_H = 48;
+	public static final int VIEW_W = 128, VIEW_H = 80;
 	private static final int REFILL_STEP = 8;
 
 	private final WorldGenerator gen;

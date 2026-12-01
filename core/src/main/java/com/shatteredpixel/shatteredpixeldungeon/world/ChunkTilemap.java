@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.world;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.Tilemap;
 
@@ -14,7 +15,7 @@ public class ChunkTilemap extends Tilemap {
 	private final int[] data = new int[VIEW_W * VIEW_H];
 
 	public ChunkTilemap(long seed) {
-		super(Assets.Environment.CAMP_WORLD_TILES, new TextureFilm(Assets.Environment.CAMP_WORLD_TILES, 16, 16));
+		super(Assets.Environment.TILES_CITY, new TextureFilm(Assets.Environment.TILES_CITY, 16, 16));
 		gen = new WorldGenerator(seed);
 		cache = new ChunkCache(gen, 25);
 	}
@@ -31,7 +32,7 @@ public class ChunkTilemap extends Tilemap {
 				if (Math.abs(cx - ccx) <= 2 && Math.abs(cy - ccy) <= 2) {
 					Chunk c = cache.get(cx, cy);
 					int t = c.get(Math.floorMod(wx, Chunk.SIZE), Math.floorMod(wy, Chunk.SIZE));
-					idx = t == Terrain.WATER ? 1 : t == Terrain.WALL ? 3 : t == Terrain.EMPTY_SP ? 2 : 0;
+					idx = DungeonTileSheet.directVisuals.get(t, 0);
 				}
 				data[y * VIEW_W + x] = idx;
 			}

@@ -180,6 +180,9 @@ public class GameScene extends PixelScene {
 	private WallBlockingTilemap wallBlocking;
 	private ArrayList<Tilemap> customTilemaps = new ArrayList<>();
 	private FogOfWar fog;
+	private com.shatteredpixel.shatteredpixeldungeon.world.WorldFovOverlay fovOverlay;
+	private static boolean worldFogDirty = false, worldFogFull = true;
+	public static void markWorldFogDirty(boolean full){ worldFogDirty = true; worldFogFull = full; }
 	private HeroSprite hero;
 
 	private MenuPane menu;
@@ -251,7 +254,6 @@ public class GameScene extends PixelScene {
 
 		//开放世界镜头再拉近一些：屏幕里永远看不到窗口边界
 		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
-			Camera.main.zoom(Math.min(maxZoom, defaultZoom * 2.4f));
 		}
 		Camera.main.edgeScroll.set(1);
 
@@ -393,9 +395,13 @@ public class GameScene extends PixelScene {
 
 		fog = new FogOfWar( Dungeon.level.width(), Dungeon.level.height() );
 		add( fog );
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			fovOverlay = new com.shatteredpixel.shatteredpixeldungeon.world.WorldFovOverlay(Dungeon.level.width(), Dungeon.level.height());
+			add(fovOverlay);
+			((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).computeWorldFov(true);
+		}
 		//开放世界用固定的圆形视野（WorldFog），不再让地牢式迷雾参与绘制；
 		//这样跨窗口平移时也不会有雾纹理与地图错位的黑屏
-		if (worldLevel) ((com.watabou.noosa.Visual) fog).visible = false;
 
 		spells = new Group();
 		add( spells );
@@ -953,6 +959,13 @@ public class GameScene extends PixelScene {
 			//世界模式锁死相机：禁止拖边看未渲染地形，圆形视野始终以玩家为中心
 			Camera.main.edgeScroll.set(0);
 			Camera.main.setFollowDeadzone(0);
+		}
+		if (worldFogDirty && fovOverlay != null
+				&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel wl =
+					(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level;
+			fovOverlay.refresh(wl.heroFOV, wl.visited, wl.mapped);
+			worldFogDirty = false;
 		}
 		if (worldView != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			worldView.follow((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level, Camera.main);

@@ -164,10 +164,44 @@ public class FogOfWar extends Image {
 		toUpdate = new ArrayList<>();
 	}
 
+	/** 用外部算好的 visible/visited/mapped 直接画雾，不经过 Dungeon.observe 的 FOV。 */
 	private boolean[] visible;
 	private boolean[] visited;
 	private boolean[] mapped;
-	
+
+	public synchronized void paintWorld(boolean[] vis, boolean[] seen, boolean[] map,
+	                                     int cx, int cy, int radius, boolean full) {
+		int brightness = SPDSettings.brightness();
+		int visitedColor = brightness >= 1 ? 0x77000000 : 0x99000000;
+		int mappedColor = brightness >= 1 ? 0x77193388 : 0x99193366;
+
+		Pixmap fog = texture.bitmap;
+		fog.setBlending(Pixmap.Blending.None);
+
+		int l = 0, t = 0, r = mapWidth, b = mapHeight;
+		if (!full) {
+			l = Math.max(0, cx - radius - 2);
+			r = Math.min(mapWidth, cx + radius + 3);
+			t = Math.max(0, cy - radius - 2);
+			b = Math.min(mapHeight, cy + radius + 3);
+		}
+		for (int y = t; y < b; y++) {
+			int row = y * mapWidth;
+			for (int x = l; x < r; x++) {
+				int c = row + x;
+				int color;
+				if (c < vis.length && vis[c]) color = VISIBLE;
+				else if (c < seen.length && seen[c]) color = visitedColor;
+				else if (c < map.length && map[c]) color = mappedColor;
+				else color = INVISIBLE;
+				fillCell(fog, x, y, color);
+			}
+		}
+		toUpdate.clear();
+		updating = new ArrayList<>();
+		texture.bitmap(fog);
+	}
+
 	private void updateTexture( boolean[] visible, boolean[] visited, boolean[] mapped ) {
 		this.visible = visible;
 		this.visited = visited;

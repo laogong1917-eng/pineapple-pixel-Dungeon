@@ -257,6 +257,7 @@ public class WorldWindowLevel extends Level {
 		int dx = hx < MARGIN ? -SHIFT : hx >= W - MARGIN ? SHIFT : 0;
 		int dy = hy < MARGIN ? -SHIFT : hy >= H - MARGIN ? SHIFT : 0;
 		if (dx == 0 && dy == 0) {
+			computeWorldFov(false);
 			return;
 		}
 
@@ -278,6 +279,25 @@ public class WorldWindowLevel extends Level {
 		if (p < W + 1 || p >= length() - W - 1) {
 			Dungeon.hero.pos = (H / 2) * W + W / 2;
 		}
+	}
+
+	/** 自己算 20 格圆形 FOV，并记录 visited；FogOfWar 只负责画。 */
+	public void computeWorldFov(boolean full) {
+		java.util.Arrays.fill(heroFOV, false);
+		if (Dungeon.hero == null) return;
+		Dungeon.hero.viewDistance = 20;
+		int hx = Dungeon.hero.pos % W, hy = Dungeon.hero.pos / W;
+		int r2 = 20 * 20;
+		for (int y = Math.max(1, hy - 20); y <= Math.min(H - 2, hy + 20); y++) {
+			for (int x = Math.max(1, hx - 20); x <= Math.min(W - 2, hx + 20); x++) {
+				int dx = x - hx, dy = y - hy;
+				if (dx * dx + dy * dy > r2) continue;
+				int c = y * W + x;
+				heroFOV[c] = true;
+				visited[c] = true;
+			}
+		}
+		GameScene.markWorldFogDirty(full);
 	}
 
 	private void rebase(int dx, int dy) {
@@ -332,7 +352,7 @@ public class WorldWindowLevel extends Level {
 		transitions.clear();
 		transitions.add(new LevelTransition(this, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
 
-		Dungeon.observe();
+		computeWorldFov(true);
 
 		GameScene.worldRebase(this, dx, dy, escaped);
 	}

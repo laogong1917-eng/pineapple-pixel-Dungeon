@@ -68,4 +68,18 @@ public final class WorldPathFinder {
 		int step = PathFinder.getStepBack(f, t, radius, passable, canApproach);
 		return step < 0 ? -1 : step;
 	}
+	/** 世界坐标距离场：目标在窗口内才计算；窗口外先返回 false。 */
+	public static boolean buildDistanceMapWorld(WorldWindowLevel level, int targetWx, int targetWy,
+	                                            boolean[] passable, int maxDist) {
+		int to = level.localOf(targetWx, targetWy);
+		if (to < 0) return false;
+		PathFinder.buildDistanceMap(to, passable, maxDist);
+		return true;
+	}
+
+	public static int distanceAtWorld(WorldWindowLevel level, int wx, int wy) {
+		int local = level.localOf(wx, wy);
+		if (local < 0) return Integer.MAX_VALUE;
+		return PathFinder.distance[local];
+	}
 }

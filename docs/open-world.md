@@ -38,6 +38,13 @@
 - `Camera.shiftInstant()`、`CharSprite.shiftWorld()`、`Char.shiftWorldCell()`、`Group.members()`：
   为窗口平移添加的底层能力。
 
+## 美术素材
+
+- 新增地表图集 `environment/camp/world_tiles.png`：草地与沙地取自
+  [Warped Pixel Dungeon](https://github.com/GabriWar/Warped-Pixel-Dungeon)（GPLv3）的 overworld 图集；
+  树、灌木、石头、花和柔和水面由本项目在 `E:\mine git\_smoke\_mkworldtiles.py` 里合成，可继续替换。
+- 更完整的海岸/水面可以直接用 WA 的 `WATER_SHORE`（`tiles_overworld` 第 19 行起）做自动拼接。
+
 ## 已知限制 / 后续
 
 - 区块（窗口）之外的怪物和掉落物会被丢弃，不做持久化；后续可以按世界坐标 park/restore。

@@ -49,7 +49,8 @@ public class WorldConeMask extends Group {
 		}
 		float w = PixelScene.uiCamera.width;
 		float h = PixelScene.uiCamera.height;
-		float d = Math.max(w, h) * (Camera.main.zoom / 2.4f);
+		float zoom = Camera.main.zoom;
+		float d = Math.max(w, h) * (zoom / 2.4f) * 1.35f;
 		for (Image cone : cones) {
 			cone.scale.set(d / 512f);
 			cone.x = (w - d) / 2f;

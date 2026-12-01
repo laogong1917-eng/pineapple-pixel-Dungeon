@@ -183,6 +183,28 @@ public class WorldWindowLevel extends Level {
 		return localOf(wx, wy) >= 0;
 	}
 
+	/** 世界坐标碰撞查询：窗口内用实时数组，窗口外用生成器判定。 */
+	public boolean passableAtWorld(int wx, int wy) {
+		int local = localOf(wx, wy);
+		if (local >= 0) return passable[local];
+		int t = generator.terrainAt(wx, wy);
+		return (Terrain.flags[t] & Terrain.PASSABLE) != 0;
+	}
+
+	public boolean solidAtWorld(int wx, int wy) {
+		int local = localOf(wx, wy);
+		if (local >= 0) return solid[local];
+		int t = generator.terrainAt(wx, wy);
+		return (Terrain.flags[t] & Terrain.SOLID) != 0;
+	}
+
+	public boolean losBlockingAtWorld(int wx, int wy) {
+		int local = localOf(wx, wy);
+		if (local >= 0) return losBlocking[local];
+		int t = generator.terrainAt(wx, wy);
+		return (Terrain.flags[t] & Terrain.LOS_BLOCKING) != 0;
+	}
+
 	public int visualWorldX() {
 		return visualWorldX;
 	}

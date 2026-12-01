@@ -79,7 +79,10 @@ public class WorldTreeLayer extends Group {
 				int wx = level.visualWorldX() + left + ix;
 				long h = WorldNoise.mix(seed ^ 0x7A11E5EEDL
 						^ (wx * 0x9E3779B97F4A7C15L) ^ (wy * 0xC2B2AE3D27D4EB4FL));
-				if ((h & 0xFF) >= 10) continue;
+				float roll = ((h >>> 32) & 0xFFFF) / 65535f;
+				if (roll >= 0.10f) continue;
+				float density = gen.treeDensity(wx, wy);
+				if (roll >= density) continue;
 				Chunk chunk = cache.get(Math.floorDiv(wx, Chunk.SIZE), Math.floorDiv(wy, Chunk.SIZE));
 				if (chunk.get(Math.floorMod(wx, Chunk.SIZE), Math.floorMod(wy, Chunk.SIZE)) != Terrain.GRASS) continue;
 

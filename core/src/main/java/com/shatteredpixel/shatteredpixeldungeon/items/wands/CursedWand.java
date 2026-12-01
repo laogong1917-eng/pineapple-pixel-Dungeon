@@ -391,7 +391,7 @@ public class CursedWand {
 
 		@Override
 		public boolean effect(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
-			PathFinder.buildDistanceMap(user.pos, BArray.not( Dungeon.level.solid, null ), 2 );
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, user.pos, BArray.not( Dungeon.level.solid, null ), 2 );
 			for (int i = 0; i < PathFinder.distance.length; i++) {
 				if (PathFinder.distance[i] < Integer.MAX_VALUE) {
 					Splash.at( i, 0x000000, 5);
@@ -1244,7 +1244,7 @@ public class CursedWand {
 		public boolean effect(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
 			boolean[] passable = BArray.not( Dungeon.level.solid, null );
 			BArray.or(passable, Dungeon.level.passable, passable);
-			PathFinder.buildDistanceMap( user.pos, passable, 5 );
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level,  user.pos, passable, 5 );
 			ArrayList<Integer> positions = new ArrayList<>();
 			for (int i = 0; i < PathFinder.distance.length; i++) {
 				if (PathFinder.distance[i] < Integer.MAX_VALUE) {

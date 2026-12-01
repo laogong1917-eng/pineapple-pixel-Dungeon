@@ -110,14 +110,14 @@ public class Challenge extends ArmorAbility {
 		for (Char c : Actor.chars()) {
 			if (c != hero) passable[c.pos] = false;
 		}
-		PathFinder.buildDistanceMap(targetCh.pos, passable);
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, targetCh.pos, passable);
 		int[] reachable = PathFinder.distance.clone();
 
 		int blinkpos = hero.pos;
 		if (hero.hasTalent(Talent.CLOSE_THE_GAP) && !hero.rooted){
 
 			int blinkrange = 1 + hero.pointsInTalent(Talent.CLOSE_THE_GAP);
-			PathFinder.buildDistanceMap(hero.pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null), blinkrange);
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, hero.pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null), blinkrange);
 
 			for (int i = 0; i < PathFinder.distance.length; i++){
 				if (PathFinder.distance[i] == Integer.MAX_VALUE

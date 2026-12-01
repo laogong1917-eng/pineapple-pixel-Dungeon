@@ -73,7 +73,7 @@ public final class WorldPathFinder {
 	                                            boolean[] passable, int maxDist) {
 		int to = level.localOf(targetWx, targetWy);
 		if (to < 0) return false;
-		PathFinder.buildDistanceMap(to, passable, maxDist);
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, to, passable, maxDist);
 		return true;
 	}
 
@@ -88,7 +88,11 @@ public final class WorldPathFinder {
 			WorldWindowLevel wl = (WorldWindowLevel) level;
 			buildDistanceMapWorld(wl, wl.worldXOf(cell), wl.worldYOf(cell), passable, maxDist);
 		} else {
-			PathFinder.buildDistanceMap(cell, passable, maxDist);
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, cell, passable, maxDist);
 		}
+	}
+	public static void buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.levels.Level level,
+	                                         int cell, boolean[] passable) {
+		buildDistanceMapLocal(level, cell, passable, Integer.MAX_VALUE);
 	}
 }

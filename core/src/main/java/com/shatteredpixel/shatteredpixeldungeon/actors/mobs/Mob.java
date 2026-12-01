@@ -482,7 +482,7 @@ public abstract class Mob extends Char {
 				return null;
 			} else {
 				//go after the closest potential enemy, preferring enemies that can be reached/attacked, and the hero if two are equidistant
-				PathFinder.buildDistanceMap(pos, Dungeon.findPassable(this, Dungeon.level.passable, fieldOfView, true));
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, pos, Dungeon.findPassable(this, Dungeon.level.passable, fieldOfView, true));
 				Char closest = null;
 				int closestDist = Integer.MAX_VALUE;
 
@@ -741,7 +741,7 @@ public abstract class Mob extends Char {
 				&& Dungeon.level.distance(pos, Dungeon.hero.pos) <= 6){
 			if (!Dungeon.level.visited[pos] && !Dungeon.level.mapped[pos]){
 				//also reveal this cell in the fog of war if it's within a 6 tile path
-				PathFinder.buildDistanceMap(Dungeon.hero.pos, Dungeon.level.passable, 6);
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, Dungeon.hero.pos, Dungeon.level.passable, 6);
 				if (PathFinder.distance[pos] != Integer.MAX_VALUE) {
 					Dungeon.level.visited[pos] = true;
 					GameScene.updateFog(pos, 1);
@@ -1435,7 +1435,7 @@ public abstract class Mob extends Char {
 			// then try to 'side-step' a bit vs. a path to them, to try and put them into view
 			if (enemy != null && hasProp(Mob.this, Property.LARGE) && !enemyInFOV && justAlerted) {
 
-				PathFinder.buildDistanceMap(enemy.pos, Dungeon.level.passable, 8);
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, Dungeon.level.passable, 8);
 				for (int i : PathFinder.NEIGHBOURS8) {
 					if (Dungeon.level.openSpace[pos + i] && PathFinder.distance[pos + i] <= PathFinder.distance[pos]) {
 						target = pos + i;

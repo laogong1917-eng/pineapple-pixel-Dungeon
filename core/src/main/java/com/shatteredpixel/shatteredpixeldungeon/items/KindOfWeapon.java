@@ -272,7 +272,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 				if (ch != owner) passable[ch.pos] = false;
 			}
 			
-			PathFinder.buildDistanceMap(target, passable, reach);
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, target, passable, reach);
 			
 			return PathFinder.distance[owner.pos] <= reach;
 		}

@@ -70,7 +70,7 @@ public class ScrollOfTeleportation extends Scroll {
 	}
 	
 	public static boolean teleportToLocation(Char ch, int pos){
-		PathFinder.buildDistanceMap(pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null));
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null));
 		if (PathFinder.distance[ch.pos] == Integer.MAX_VALUE
 				|| (!Dungeon.level.passable[pos] && !Dungeon.level.avoid[pos])
 				|| (Actor.findChar(pos) != null && Actor.findChar(pos) != ch)){
@@ -243,7 +243,7 @@ public class ScrollOfTeleportation extends Scroll {
 			passable = BArray.and(passable, Dungeon.level.openSpace, null);
 		}
 
-		PathFinder.buildDistanceMap(ch.pos, passable);
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, ch.pos, passable);
 
 		for (int i = 0; i < Dungeon.level.length(); i++){
 			if (PathFinder.distance[i] < Integer.MAX_VALUE

@@ -183,7 +183,7 @@ public abstract class ChampionEnemy extends Buff {
 					passable[ch.pos] = ch == target;
 				}
 
-				PathFinder.buildDistanceMap(enemy.pos, passable, 4);
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, passable, 4);
 
 				return PathFinder.distance[target.pos] <= 4;
 			}
@@ -232,7 +232,7 @@ public abstract class ChampionEnemy extends Buff {
 					passable[ch.pos] = ch == target;
 				}
 
-				PathFinder.buildDistanceMap(enemy.pos, passable, 2);
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, passable, 2);
 
 				return PathFinder.distance[target.pos] <= 2;
 			}

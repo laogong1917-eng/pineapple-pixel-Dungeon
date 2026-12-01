@@ -430,7 +430,7 @@ public class CrystalSpire extends Mob {
 									passable[i] = (Terrain.flags[Dungeon.level.map[i]] & Terrain.PASSABLE) != 0;
 								}
 							}
-							PathFinder.buildDistanceMap(pos, passable);
+							com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, pos, passable);
 
 							for (Char ch : Actor.chars()) {
 								if (ch instanceof CrystalGuardian){

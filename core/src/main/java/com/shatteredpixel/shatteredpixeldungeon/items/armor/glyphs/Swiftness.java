@@ -48,7 +48,7 @@ public class Swiftness extends Armor.Glyph {
 		boolean enemyNear = false;
 		//an enemy counts as 'near' if they are within a 3-tile passable path of the hero
 		//yes this does mean that things like visible trap tiles and chasms count as walls
-		PathFinder.buildDistanceMap(owner.pos, Dungeon.level.passable, 3);
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, owner.pos, Dungeon.level.passable, 3);
 		for (Char ch : Actor.chars()){
 			if (ch.alignment == Char.Alignment.ENEMY && PathFinder.distance[ch.pos] != Integer.MAX_VALUE){
 				enemyNear = true;

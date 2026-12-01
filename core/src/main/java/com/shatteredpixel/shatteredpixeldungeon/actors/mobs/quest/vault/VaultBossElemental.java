@@ -556,7 +556,7 @@ public class VaultBossElemental extends Mob {
 				return true;
 			}
 
-			PathFinder.buildDistanceMap(target.pos, Dungeon.level.passable, 2);
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, target.pos, Dungeon.level.passable, 2);
 			ArrayList<Integer> candidates = new ArrayList<>();
 			int furthestDist = 1;
 			int closestDist = 100;

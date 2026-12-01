@@ -85,7 +85,7 @@ public class GnollExile extends Gnoll {
 				passable[ch.pos] = ch == this;
 			}
 
-			PathFinder.buildDistanceMap(enemy.pos, passable, 2);
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, passable, 2);
 
 			if (PathFinder.distance[pos] <= 2){
 				return true;

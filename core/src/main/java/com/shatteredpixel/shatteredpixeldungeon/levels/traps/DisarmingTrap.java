@@ -89,7 +89,7 @@ public class DisarmingTrap extends Trap{
 					cell = Dungeon.level.randomRespawnCell( null );
 					if (tries-- < 0 && cell != -1) break;
 
-					PathFinder.buildDistanceMap(pos, Dungeon.level.passable);
+					com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, pos, Dungeon.level.passable);
 				} while (cell == -1 || PathFinder.distance[cell] < 10 || PathFinder.distance[cell] > 20);
 
 				if (tries < 0){

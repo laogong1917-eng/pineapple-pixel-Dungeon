@@ -130,7 +130,7 @@ public class Shopkeeper extends NPC {
 						}
 					}
 
-					PathFinder.buildDistanceMap( pos, BArray.not( Dungeon.level.solid, null ), 4 );
+					com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level,  pos, BArray.not( Dungeon.level.solid, null ), 4 );
 
 					for (int i=0; i < Dungeon.level.length(); i++) {
 						if (PathFinder.distance[i] < Integer.MAX_VALUE) {

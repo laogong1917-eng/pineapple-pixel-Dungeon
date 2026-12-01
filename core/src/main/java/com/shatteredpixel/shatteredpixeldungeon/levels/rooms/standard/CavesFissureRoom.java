@@ -224,7 +224,7 @@ public class CavesFissureRoom extends StandardRoom {
 				passable[i] = level.map[level.pointToCell(p)] != Terrain.CHASM;
 			}
 
-			PathFinder.buildDistanceMap(doorPoint, passable);
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, doorPoint, passable);
 
 			for (Point p : shrink().getPoints()){
 				int i = xyToRoomCoords(p.x, p.y);

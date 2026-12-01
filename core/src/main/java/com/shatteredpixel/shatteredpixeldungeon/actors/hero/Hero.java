@@ -781,7 +781,7 @@ public class Hero extends Char {
 				if (ch != this) passable[ch.pos] = false;
 			}
 
-			PathFinder.buildDistanceMap(enemy.pos, passable, 3);
+			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, passable, 3);
 
 			return PathFinder.distance[pos] <= 3;
 		} else {

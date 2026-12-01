@@ -82,7 +82,7 @@ public class SecretMazeRoom extends SecretRoom {
 		Point entrance = entrance();
 		int entrancePos = (entrance.x - left) + width()*(entrance.y - top);
 		
-		PathFinder.buildDistanceMap( entrancePos, passable );
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level,  entrancePos, passable );
 		
 		int bestDist = 0;
 		Point bestDistP = new Point();

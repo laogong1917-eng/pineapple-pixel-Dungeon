@@ -259,7 +259,7 @@ public abstract class RegularLevel extends Level {
 			}
 		}
 
-		PathFinder.buildDistanceMap(entrance(), entranceWalkable, 8);
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, entrance(), entranceWalkable, 8);
 
 		ArrayList<Mob> spawning = new ArrayList<>();
 		while (spawning.size() < mobsToSpawn){

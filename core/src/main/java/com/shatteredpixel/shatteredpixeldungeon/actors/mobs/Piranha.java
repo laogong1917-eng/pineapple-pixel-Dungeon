@@ -170,7 +170,7 @@ public class Piranha extends Mob {
 		@Override
 		public boolean act(boolean enemyInFOV, boolean justAlerted) {
 			if (enemyInFOV) {
-				PathFinder.buildDistanceMap(enemy.pos, Dungeon.level.water, viewDistance);
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, Dungeon.level.water, viewDistance);
 				enemyInFOV = PathFinder.distance[pos] != Integer.MAX_VALUE;
 			}
 			
@@ -182,7 +182,7 @@ public class Piranha extends Mob {
 		@Override
 		public boolean act(boolean enemyInFOV, boolean justAlerted) {
 			if (enemyInFOV) {
-				PathFinder.buildDistanceMap(enemy.pos, Dungeon.level.water, viewDistance);
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, Dungeon.level.water, viewDistance);
 				enemyInFOV = PathFinder.distance[pos] != Integer.MAX_VALUE;
 			}
 			
@@ -195,7 +195,7 @@ public class Piranha extends Mob {
 		@Override
 		public boolean act(boolean enemyInFOV, boolean justAlerted) {
 			if (enemyInFOV) {
-				PathFinder.buildDistanceMap(enemy.pos, Dungeon.level.water, viewDistance);
+				com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, enemy.pos, Dungeon.level.water, viewDistance);
 				enemyInFOV = PathFinder.distance[pos] != Integer.MAX_VALUE;
 			}
 			

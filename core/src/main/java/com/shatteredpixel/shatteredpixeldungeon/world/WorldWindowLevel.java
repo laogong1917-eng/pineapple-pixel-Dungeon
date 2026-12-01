@@ -62,7 +62,7 @@ public class WorldWindowLevel extends Level {
 		this.generator = new WorldGenerator(seed);
 		this.cache = new ChunkCache(generator, 64);
 		this.decor = new int[W * H];
-		viewDistance = 26;
+		viewDistance = 8;
 	}
 
 	@Override

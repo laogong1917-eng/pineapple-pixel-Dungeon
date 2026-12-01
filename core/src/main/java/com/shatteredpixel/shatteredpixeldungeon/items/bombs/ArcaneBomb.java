@@ -64,7 +64,7 @@ public class ArcaneBomb extends Bomb {
 		
 		ArrayList<Char> affected = new ArrayList<>();
 		
-		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), explosionRange() );
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(Dungeon.level, cell, BArray.not( Dungeon.level.solid, null ), explosionRange() );
 		for (int i = 0; i < PathFinder.distance.length; i++) {
 			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
 				CellEmitter.get(i).burst(ElmoParticle.FACTORY, 10);
@@ -112,7 +112,7 @@ public class ArcaneBomb extends Bomb {
 						}
 					}
 					if (bombPos != -1) {
-						PathFinder.buildDistanceMap(bombPos, BArray.not(Dungeon.level.solid, null), bomb.explosionRange());
+						com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(Dungeon.level, bombPos, BArray.not(Dungeon.level.solid, null), bomb.explosionRange());
 						for (int i = 0; i < PathFinder.distance.length; i++) {
 							if (PathFinder.distance[i] < Integer.MAX_VALUE) {
 								Emitter e = CellEmitter.get(i);

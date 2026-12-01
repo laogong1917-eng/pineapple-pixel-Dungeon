@@ -82,4 +82,13 @@ public final class WorldPathFinder {
 		if (local < 0) return Integer.MAX_VALUE;
 		return PathFinder.distance[local];
 	}
+	public static void buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.levels.Level level,
+	                                         int cell, boolean[] passable, int maxDist) {
+		if (level instanceof WorldWindowLevel) {
+			WorldWindowLevel wl = (WorldWindowLevel) level;
+			buildDistanceMapWorld(wl, wl.worldXOf(cell), wl.worldYOf(cell), passable, maxDist);
+		} else {
+			PathFinder.buildDistanceMap(cell, passable, maxDist);
+		}
+	}
 }

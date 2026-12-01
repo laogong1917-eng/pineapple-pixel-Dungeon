@@ -187,21 +187,21 @@ public class WorldWindowLevel extends Level {
 	public boolean passableAtWorld(int wx, int wy) {
 		int local = localOf(wx, wy);
 		if (local >= 0) return passable[local];
-		int t = generator.terrainAt(wx, wy);
+		int t = terrainAtCached(wx, wy);
 		return (Terrain.flags[t] & Terrain.PASSABLE) != 0;
 	}
 
 	public boolean solidAtWorld(int wx, int wy) {
 		int local = localOf(wx, wy);
 		if (local >= 0) return solid[local];
-		int t = generator.terrainAt(wx, wy);
+		int t = terrainAtCached(wx, wy);
 		return (Terrain.flags[t] & Terrain.SOLID) != 0;
 	}
 
 	public boolean losBlockingAtWorld(int wx, int wy) {
 		int local = localOf(wx, wy);
 		if (local >= 0) return losBlocking[local];
-		int t = generator.terrainAt(wx, wy);
+		int t = terrainAtCached(wx, wy);
 		return (Terrain.flags[t] & Terrain.LOS_BLOCKING) != 0;
 	}
 
@@ -468,5 +468,9 @@ public class WorldWindowLevel extends Level {
 			decor[i] = map[i] == Terrain.GRASS
 					? decorFor(worldX + i % w, worldY + i / w) : -1;
 		}
+	}
+	private int terrainAtCached(int wx, int wy) {
+		Chunk c = cache.get(Math.floorDiv(wx, Chunk.SIZE), Math.floorDiv(wy, Chunk.SIZE));
+		return c.get(Math.floorMod(wx, Chunk.SIZE), Math.floorMod(wy, Chunk.SIZE));
 	}
 }

@@ -2,7 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.world;
 
 import com.watabou.utils.PathFinder;
 
-import java.util.ArrayList;
+import java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.PriorityQueue;
 
 /**
  * 世界坐标寻路门面：调用方用世界坐标，内部映射到当前窗口的 PathFinder，
@@ -97,5 +97,62 @@ public final class WorldPathFinder {
 	public static void buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.levels.Level level,
 	                                         int cell, boolean[] passable) {
 		buildDistanceMapLocal(level, cell, passable, Integer.MAX_VALUE);
+	}
+	/** 跨窗口 A*：碰撞用 passableAtWorld，区块生成由 WorldGenerator 按需提供。 */
+	public static ArrayList<int[]> findWorldAStar(WorldWindowLevel level,
+	                                              int sx, int sy, int tx, int ty) {
+		if (Math.abs(sx - tx) + Math.abs(sy - ty) > 96) return null;
+		PriorityQueue<long[]> open = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+		HashMap<Long, Integer> g = new HashMap<>();
+		HashMap<Long, Long> from = new HashMap<>();
+		long start = key(sx, sy), goal = key(tx, ty);
+		open.add(new long[]{ h(sx, sy, tx, ty), start });
+		g.put(start, 0);
+		int[] dx = {-1, 1, 0, 0, -1, 1, -1, 1};
+		int[] dy = {0, 0, -1, 1, -1, -1, 1, 1};
+		int expanded = 0;
+		while (!open.isEmpty() && expanded++ < 4096) {
+			long cur = open.poll()[1];
+			if (cur == goal) return reconstruct(level, from, start, goal);
+			int cx = (int) (cur >> 32), cy = (int) (long) cur;
+			int cg = g.get(cur);
+			for (int i = 0; i < 8; i++) {
+				int nx = cx + dx[i], ny = cy + dy[i];
+				if (!level.passableAtWorld(nx, ny)) continue;
+				long nk = key(nx, ny);
+				int cost = cg + (i >= 4 ? 14 : 10);
+				Integer old = g.get(nk);
+				if (old != null && old <= cost) continue;
+				g.put(nk, cost);
+				from.put(nk, cur);
+				open.add(new long[]{ cost + h(nx, ny, tx, ty), nk });
+			}
+		}
+		return null;
+	}
+
+	private static ArrayList<int[]> reconstruct(WorldWindowLevel level, HashMap<Long, Long> from, long start, long goal) {
+		ArrayList<int[]> rev = new ArrayList<>();
+		long cur = goal;
+		int guard = 0;
+		while (cur != start && guard++ < 4096) {
+			int wx = (int) (cur >> 32), wy = (int) (long) cur;
+			rev.add(new int[]{ wx, wy });
+			Long p = from.get(cur);
+			if (p == null) break;
+			cur = p;
+		}
+		ArrayList<int[]> out = new ArrayList<>(rev.size());
+		for (int i = rev.size() - 1; i >= 0; i--) out.add(rev.get(i));
+		return out;
+	}
+
+	private static long key(int x, int y) {
+		return ((long) x << 32) | (y & 0xffffffffL);
+	}
+
+	private static long h(int x, int y, int tx, int ty) {
+		int ax = Math.abs(x - tx), ay = Math.abs(y - ty);
+		return 10L * Math.max(ax, ay) + 4L * Math.min(ax, ay);
 	}
 }

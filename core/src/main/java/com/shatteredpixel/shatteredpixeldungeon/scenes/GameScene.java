@@ -1145,7 +1145,9 @@ public class GameScene extends PixelScene {
 	
 	private synchronized void addMobSprite( Mob mob ) {
 		CharSprite sprite = mob.sprite();
-		sprite.visible = sprite.visibleOutOfFFOV || Dungeon.level.heroFOV[mob.pos];
+		//开放世界没有地牢迷雾，窗口里的怪一律可见，避免“看不见的怪一直打玩家”
+		sprite.visible = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel
+				|| sprite.visibleOutOfFFOV || Dungeon.level.heroFOV[mob.pos];
 		mobs.add( sprite );
 		sprite.link( mob );
 		sortMobSprites();
@@ -1651,7 +1653,8 @@ public class GameScene extends PixelScene {
 		if (scene != null) {
 			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
 				if (mob.sprite != null) {
-					mob.sprite.visible = mob.sprite.visibleOutOfFFOV || Dungeon.level.heroFOV[mob.pos];
+					mob.sprite.visible = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel
+							|| mob.sprite.visibleOutOfFFOV || Dungeon.level.heroFOV[mob.pos];
 				}
 				if (mob instanceof Ghoul){
 					for (Ghoul.GhoulLifeLink link : mob.buffs(Ghoul.GhoulLifeLink.class)){

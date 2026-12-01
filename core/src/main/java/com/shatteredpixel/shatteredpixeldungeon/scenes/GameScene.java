@@ -294,7 +294,7 @@ public class GameScene extends PixelScene {
 		
 		if (worldLevel) {
 			tiles = new com.shatteredpixel.shatteredpixeldungeon.world.WorldTerrainTilemap();
-			//地形改用视口流式 tilemap 绘制；旧 tilemap 只保留给 CellSelector 做坐标映射
+			//地形按 32×32 区块持久化绘制；旧 tilemap 只保留给 CellSelector 做坐标映射
 			worldView = new com.shatteredpixel.shatteredpixeldungeon.world.WorldViewTilemap(Dungeon.seed);
 			terrain.add(worldView);
 		} else {
@@ -403,7 +403,8 @@ public class GameScene extends PixelScene {
 
 		//汉字地牢营地：昼夜/天气层，放在迷雾之上、状态栏之下
 		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
-			//固定圆形视野由世界本身控制，先不叠屏幕空间雾罩
+			//固定圆形视野：屏幕外圈压黑，只露出半径内的世界
+			add(new WorldFog());
 		} else if (Dungeon.level instanceof CampLevel) {
 			add(new ScreenFX());
 			add(new CampEnvironment());
@@ -948,6 +949,14 @@ public class GameScene extends PixelScene {
 		super.update();
 
 		//开放世界：地形跟着相机实时取景，视野外的格子不维护
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			//世界模式锁死相机：禁止拖边看未渲染地形，圆形视野始终以玩家为中心
+			Camera.main.edgeScroll.set(0);
+			Camera.main.setFollowDeadzone(0);
+			if (Dungeon.hero != null && Dungeon.hero.sprite != null) {
+				Camera.main.snapTo(Dungeon.hero.sprite.center());
+			}
+		}
 		if (worldView != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			worldView.follow((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level, Camera.main);
 		}
@@ -1519,8 +1528,7 @@ public class GameScene extends PixelScene {
 		Camera.main.shiftInstant(vsx, vsy);
 		level.syncVisualOrigin();
 		if (scene.worldView != null) {
-			scene.worldView.x += vsx;
-			scene.worldView.y += vsy;
+			scene.worldView.x += vsx; scene.worldView.y += vsy;
 		}
 		if (scene.treeLayer != null) {
 			scene.treeLayer.shiftVisuals(vsx, vsy);

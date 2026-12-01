@@ -14,8 +14,8 @@ import java.util.ArrayList;
  */
 public class WorldTreeLayer extends Group {
 
-	private static final int HALF_W = 32, HALF_H = 24;
-	private static final int REFILL_STEP = 8;
+	private static final int HALF_W = 40, HALF_H = 28;
+	private static final int REFILL_STEP = 12;
 	private static final float SCALE = 2f;
 
 	private final WorldGenerator gen;

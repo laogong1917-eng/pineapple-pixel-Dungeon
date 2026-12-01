@@ -183,6 +183,7 @@ public abstract class Char extends Actor {
 	 */
 	public void shiftWorldCell( int shift ){
 		pos += shift;
+		if (previousPos >= 0) previousPos += shift;
 		if (path != null){
 			PathFinder.Path np = new PathFinder.Path();
 			for (int c : path){
@@ -1311,6 +1312,10 @@ public abstract class Char extends Actor {
 
 	//used in various bits of gameplay logic to determine the direction of movement
 	protected int previousPos = -1;
+
+	public int previousPos() {
+		return previousPos;
+	}
 
 	//travelling may be false when a character is moving instantaneously, such as via teleportation
 	public void move( int step, boolean travelling ) {

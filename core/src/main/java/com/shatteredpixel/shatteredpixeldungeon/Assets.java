@@ -89,6 +89,7 @@ public class Assets {
 		public static final String WORLD_FOG         = "environment/camp/fx/world_fog.png";
 		public static final String CHUNK_TILES      = "environment/camp/chunk_tiles.png";
 		public static final String WORLD_TILES      = "environment/camp/world_tiles.png";
+		public static final String WORLD_CONE       = "environment/camp/fx/world_cone.png";
 		public static final String TREE_OAK         = "environment/camp/tree_oak.png";
 		public static final String TREE_OAK_CROWN   = "environment/camp/tree_oak_crown.png";
 		public static final String TREE_OAK_TRUNK   = "environment/camp/tree_oak_trunk.png";

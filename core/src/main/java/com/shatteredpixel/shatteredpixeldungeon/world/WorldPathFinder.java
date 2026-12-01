@@ -60,4 +60,12 @@ public final class WorldPathFinder {
 				level.worldXOf(to), level.worldYOf(to), passable);
 		return w == null ? -1 : level.localOf(w[0], w[1]);
 	}
+	public static int getStepBackLocal(WorldWindowLevel level, int from, int to,
+	                                    int radius, boolean[] passable, boolean canApproach) {
+		int f = level.localOf(level.worldXOf(from), level.worldYOf(from));
+		int t = level.localOf(level.worldXOf(to), level.worldYOf(to));
+		if (f < 0 || t < 0) return -1;
+		int step = PathFinder.getStepBack(f, t, radius, passable, canApproach);
+		return step < 0 ? -1 : step;
+	}
 }

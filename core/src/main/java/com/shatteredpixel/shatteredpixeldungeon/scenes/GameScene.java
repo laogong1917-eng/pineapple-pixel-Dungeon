@@ -396,8 +396,6 @@ public class GameScene extends PixelScene {
 		fog = new FogOfWar( Dungeon.level.width(), Dungeon.level.height() );
 		add( fog );
 		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
-			fovOverlay = new com.shatteredpixel.shatteredpixeldungeon.world.WorldFovOverlay(Dungeon.level.width(), Dungeon.level.height());
-			add(fovOverlay);
 			((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).computeWorldFov(true);
 		}
 		//开放世界用固定的圆形视野（WorldFog），不再让地牢式迷雾参与绘制；
@@ -960,11 +958,12 @@ public class GameScene extends PixelScene {
 			Camera.main.edgeScroll.set(0);
 			Camera.main.setFollowDeadzone(0);
 		}
-		if (worldFogDirty && fovOverlay != null
+		if (worldFogDirty && fog != null && Dungeon.hero != null
 				&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel wl =
 					(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level;
-			fovOverlay.refresh(wl.heroFOV, wl.visited, wl.mapped);
+			fog.paintWorld(wl.heroFOV, wl.visited, wl.mapped,
+					Dungeon.hero.pos % wl.width(), Dungeon.hero.pos / wl.width(), 20, worldFogFull);
 			worldFogDirty = false;
 		}
 		if (worldView != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
@@ -1542,6 +1541,10 @@ public class GameScene extends PixelScene {
 
 	private static void slowWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level) {
 		if (scene == null || level != Dungeon.level) return;
+		if (scene.fog != null) {
+			scene.fog.paintWorld(level.heroFOV, level.visited, level.mapped,
+					Dungeon.hero.pos % level.width(), Dungeon.hero.pos / level.width(), 20, true);
+		}
 		if (scene.worldView != null) {
 			scene.worldView.follow(level, Camera.main);
 		}

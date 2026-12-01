@@ -169,6 +169,7 @@ public class GameScene extends PixelScene {
 
 	private SkinnedBlock water;
 	private DungeonTerrainTilemap tiles;
+	private com.shatteredpixel.shatteredpixeldungeon.world.WorldViewTilemap worldView;
 	private GridTileMap visualGrid;
 	private WallOcclusionTilemap occlusion;
 	private TerrainFeaturesTilemap terrainFeatures;
@@ -292,10 +293,14 @@ public class GameScene extends PixelScene {
 		
 		if (worldLevel) {
 			tiles = new com.shatteredpixel.shatteredpixeldungeon.world.WorldTerrainTilemap();
+			//地形改用视口流式 tilemap 绘制；旧 tilemap 只保留给 CellSelector 做坐标映射
+			worldView = new com.shatteredpixel.shatteredpixeldungeon.world.WorldViewTilemap(Dungeon.seed);
+			terrain.add(worldView);
 		} else {
 			tiles = new DungeonTerrainTilemap();
 		}
 		terrain.add( tiles );
+		if (worldLevel) tiles.visible = false;
 
 		customTiles = new Group();
 		terrain.add(customTiles);
@@ -936,6 +941,11 @@ public class GameScene extends PixelScene {
 
 		super.update();
 
+		//开放世界：地形跟着相机实时取景，视野外的格子不维护
+		if (worldView != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			worldView.follow((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level, Camera.main);
+		}
+
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
 
 		if (!Emitter.freezeEmitters) {
@@ -1485,7 +1495,12 @@ public class GameScene extends PixelScene {
 		}
 		shiftWorldEffects(scene, vsx, vsy);
 		Camera.main.shiftInstant(vsx, vsy);
-		updateMap();
+		if (scene.worldView != null) {
+			//视口层紧跟相机重取景，不再整窗重传 128×128 地形
+			scene.worldView.follow(level, Camera.main);
+		} else {
+			updateMap();
+		}
 	}
 
 	//把画面上的临时特效/文字随窗口一起平移，避免重定位瞬间残影留在原地

@@ -23,6 +23,9 @@
   - 存档保存 `worldX/worldY` 与世界种子，读档后 `rebuildDecor()` 重建装饰。
 - `WorldTerrainTilemap`：用 6 格轻量图集（草/水/沙/石/树/花）绘制，按世界坐标查表。
 - `WorldGenerator`：分层噪声（扭曲、海拔、湿度、温度、细节）生成大尺度地貌。
+- `WorldViewTilemap`：真正的视口流式地形。每帧按相机中心从世界生成器取 64×48 格，
+  相机跨过格子边界时才重填视野数据；视野外的格子不保留、不绘制，不会在窗口边缘整块刷出地形。
+- `WorldTerrainTilemap`：保留为 `CellSelector` 的坐标映射层（隐藏），不再负责画面。
 - `GameScene`：
   - 世界关卡使用自定义地形 tilemap，隐藏抬墙/遮挡/地牢水层等不适用的层。
   - 不使用地牢式 `FogOfWar`，也不叠屏幕雾罩；镜头拉近后边界永远在屏幕外。

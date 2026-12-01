@@ -727,6 +727,20 @@ public abstract class Mob extends Char {
 		}
 	}
 
+	private boolean worldStepToward() {
+		if (worldTargetX == Integer.MIN_VALUE) return false;
+		if (!(Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel)) return false;
+		com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel wl =
+				(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level;
+		int[] step = com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.firstStepWorld(
+				wl, worldX(), worldY(), worldTargetX, worldTargetY, wl.passable);
+		if (step == null) return false;
+		int local = wl.localOf(step[0], step[1]);
+		if (local < 0 || Actor.findChar(local) != null) return false;
+		if (Dungeon.level.adjacent(pos, local)) { move(local, true); return true; }
+		return false;
+	}
+
 	protected boolean getFurther( int target ) {
 		if (rooted || target == pos) {
 			return false;
@@ -1357,7 +1371,7 @@ public abstract class Mob extends Char {
 			enemySeen = false;
 			
 			int oldPos = pos;
-			if (target != -1 && getCloser( target )) {
+			if ((target != -1 && getCloser( target )) || worldStepToward()) {
 				spend( 1 / speed() );
 				return moveSprite( oldPos, pos );
 			} else {
@@ -1409,7 +1423,7 @@ public abstract class Mob extends Char {
 				}
 				
 				int oldPos = pos;
-				if (target != -1 && getCloser( target )) {
+				if ((target != -1 && getCloser( target )) || worldStepToward()) {
 					
 					spend( 1 / speed() );
 					return moveSprite( oldPos,  pos );
@@ -1528,7 +1542,7 @@ public abstract class Mob extends Char {
 			}
 
 			int oldPos = pos;
-			if (target != -1 && getFurther( target )) {
+			if ((target != -1 && getFurther( target )) || worldStepToward()) {
 
 				spend( 1 / speed() );
 				return moveSprite( oldPos, pos );

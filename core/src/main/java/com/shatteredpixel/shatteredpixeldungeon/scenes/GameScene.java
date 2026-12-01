@@ -405,8 +405,7 @@ public class GameScene extends PixelScene {
 		//汉字地牢营地：昼夜/天气层，放在迷雾之上、状态栏之下
 		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			//120° 扇形视野遮罩，绕玩家朝向旋转
-			coneMask = new com.shatteredpixel.shatteredpixeldungeon.world.WorldConeMask();
-			add(coneMask);
+			add(new WorldFog());
 		} else if (Dungeon.level instanceof CampLevel) {
 			add(new ScreenFX());
 			add(new CampEnvironment());

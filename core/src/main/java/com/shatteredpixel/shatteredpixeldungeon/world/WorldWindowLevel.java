@@ -79,6 +79,7 @@ public class WorldWindowLevel extends Level {
 		carveSpawn(spawn);
 		buildFlagMaps();
 
+		if (Dungeon.hero != null) Dungeon.hero.viewDistance = 20;
 		entrance = spawn;
 		exit = spawn;
 		transitions.add(new LevelTransition(this, spawn, LevelTransition.Type.REGULAR_ENTRANCE));

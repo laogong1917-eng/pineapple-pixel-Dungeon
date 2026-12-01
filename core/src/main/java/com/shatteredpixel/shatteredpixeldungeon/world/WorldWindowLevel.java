@@ -30,8 +30,8 @@ import java.util.ArrayList;
 public class WorldWindowLevel extends Level {
 
 	public static final int W = 128, H = 128;
-	//靠近边缘多少格开始平移
-	public static final int MARGIN = 28;
+	//靠近边缘多少格开始平移（镜头拉近后，这个距离必须大于屏幕能看到的半径）
+	public static final int MARGIN = 36;
 	//每次平移多少格
 	public static final int SHIFT = 40;
 
@@ -60,7 +60,7 @@ public class WorldWindowLevel extends Level {
 		this.generator = new WorldGenerator(seed);
 		this.cache = new ChunkCache(generator, 64);
 		this.decor = new int[W * H];
-		viewDistance = 22;
+		viewDistance = 26;
 	}
 
 	@Override
@@ -173,6 +173,9 @@ public class WorldWindowLevel extends Level {
 	/** 图集里的视觉编号：0 草、1 水、2 沙、3 石墙、4 树、5 花。 */
 	public int visualAt(int pos) {
 		if (pos < 0 || pos >= map.length) return 3;
+		//窗口最外圈只是运行时挡板，画成水面，不要露出灰色石墙
+		int x = pos % W, y = pos / W;
+		if (x == 0 || y == 0 || x == W - 1 || y == H - 1) return 1;
 		switch (map[pos]) {
 			case Terrain.WATER:
 			case Terrain.DEEP_WATER:
@@ -227,7 +230,9 @@ public class WorldWindowLevel extends Level {
 	 * 只在英雄行动线程里调用，避免和渲染线程抢地图数组。
 	 */
 	public void afterHeroAction() {
-		if (rebasing || Dungeon.hero == null || Dungeon.level != this) return;
+		//正在切场景/存档时不要动窗口，避免和过场线程抢地图
+		if (rebasing || com.watabou.noosa.Game.switchingScene() || Dungeon.hero == null || Dungeon.level != this) return;
+		clampHero();
 		int hx = Dungeon.hero.pos % W;
 		int hy = Dungeon.hero.pos / W;
 		int dx = hx < MARGIN ? -SHIFT : hx >= W - MARGIN ? SHIFT : 0;
@@ -237,8 +242,20 @@ public class WorldWindowLevel extends Level {
 		rebasing = true;
 		try {
 			rebase(dx, dy);
+		} catch (Throwable t) {
+			//窗口平移失败不能杀死 Actor 线程，否则整局卡死
+			com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.reportException(t);
+			clampHero();
 		} finally {
 			rebasing = false;
+		}
+	}
+
+	//任何情况下英雄都不允许落在窗口外圈或越界，否则视野扫描会让 Actor 线程崩溃
+	private void clampHero() {
+		int p = Dungeon.hero.pos;
+		if (p < W + 1 || p >= length() - W - 1) {
+			Dungeon.hero.pos = (H / 2) * W + W / 2;
 		}
 	}
 
@@ -258,6 +275,7 @@ public class WorldWindowLevel extends Level {
 
 		Hero liveHero = Dungeon.hero;
 		liveHero.shiftWorldCell(shift);
+		clampHero();
 		shiftAction(liveHero.curAction, shift);
 		shiftAction(liveHero.lastAction, shift);
 

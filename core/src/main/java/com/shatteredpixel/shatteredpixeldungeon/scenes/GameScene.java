@@ -246,9 +246,9 @@ public class GameScene extends PixelScene {
 			Camera.main.zoom(Math.min(maxZoom, defaultZoom * 1.75f));
 		}
 
-		//开放世界同样拉近：固定圆形视野内能看清一格一格的地形
+		//开放世界镜头再拉近一些：屏幕里永远看不到窗口边界
 		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
-			Camera.main.zoom(Math.min(maxZoom, defaultZoom * 1.6f));
+			Camera.main.zoom(Math.min(maxZoom, defaultZoom * 2.4f));
 		}
 		Camera.main.edgeScroll.set(1);
 
@@ -392,7 +392,7 @@ public class GameScene extends PixelScene {
 
 		//汉字地牢营地：昼夜/天气层，放在迷雾之上、状态栏之下
 		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
-			add(new WorldFog());
+			//固定圆形视野由世界本身控制，先不叠屏幕空间雾罩
 		} else if (Dungeon.level instanceof CampLevel) {
 			add(new ScreenFX());
 			add(new CampEnvironment());
@@ -1450,22 +1450,14 @@ public class GameScene extends PixelScene {
 			applyWorldRebase(level, dx, dy, escaped);
 			return;
 		}
-		final java.util.concurrent.CountDownLatch applied = new java.util.concurrent.CountDownLatch(1);
+		//不要在 Actor 线程上等渲染线程：低帧率设备上等待会表现为“回合卡死”。
+		//投递到渲染线程，下一帧开头会先于绘制把相机、地图和精灵一起平移。
 		Game.runOnRenderThread(new com.watabou.utils.Callback() {
 			@Override
 			public void call() {
-				try {
-					applyWorldRebase(level, dx, dy, escaped);
-				} finally {
-					applied.countDown();
-				}
+				applyWorldRebase(level, dx, dy, escaped);
 			}
 		});
-		try {
-			applied.await(250, java.util.concurrent.TimeUnit.MILLISECONDS);
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		}
 	}
 
 	private static void applyWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,

@@ -42,6 +42,8 @@ public class WorldWindowLevel extends Level {
 
 	//窗口左上角对应的世界坐标
 	private int worldX, worldY;
+	//渲染层使用的原点：只有视觉平移提交后才更新，避免逻辑先移、相机后移造成瞬移
+	private int visualWorldX, visualWorldY;
 
 	//正在平移时不要重入
 	private boolean rebasing = false;
@@ -68,6 +70,8 @@ public class WorldWindowLevel extends Level {
 		setSize(W, H);
 		worldX = -W / 2;
 		worldY = -H / 2;
+		visualWorldX = worldX;
+		visualWorldY = worldY;
 		fillWindow();
 		buildFlagMaps();
 
@@ -156,6 +160,20 @@ public class WorldWindowLevel extends Level {
 	/** 调试/渲染用：当前窗口某格在世界里的位置。 */
 	public int worldX() {
 		return worldX;
+	}
+
+	public int visualWorldX() {
+		return visualWorldX;
+	}
+
+	public int visualWorldY() {
+		return visualWorldY;
+	}
+
+	/** 在渲染线程把相机/精灵平移提交后调用，让视口层和逻辑原点重新对齐。 */
+	public void syncVisualOrigin() {
+		visualWorldX = worldX;
+		visualWorldY = worldY;
 	}
 
 	public int worldY() {
@@ -372,6 +390,8 @@ public class WorldWindowLevel extends Level {
 		init(bundle.getLong(WORLD_SEED));
 		worldX = bundle.getInt(WORLD_X);
 		worldY = bundle.getInt(WORLD_Y);
+		visualWorldX = worldX;
+		visualWorldY = worldY;
 		if (bundle.contains(ENTRANCE)) entrance = bundle.getInt(ENTRANCE);
 		rebuildDecor();
 	}

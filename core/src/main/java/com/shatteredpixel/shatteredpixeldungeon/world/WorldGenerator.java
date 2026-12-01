@@ -50,10 +50,14 @@ public final class WorldGenerator {
 	}
 
 	public int decorAt(int wx, int wy) {
-		int t = terrainAt(wx, wy);
-		if (t != Terrain.GRASS) return -1;
+		if (terrainAt(wx, wy) != Terrain.GRASS) return -1;
+		return decorFor(wx, wy);
+	}
+
+	/** 只算装饰，不再重复算地形噪声。 */
+	public int decorFor(int wx, int wy) {
 		long h = WorldNoise.mix(seed ^ 0x5EED5EEDL ^ (wx * 0x9E3779B97F4A7C15L) ^ (wy * 0xC2B2AE3D27D4EB4FL));
-		int r = (int)(h & 0xFF);
+		int r = (int) (h & 0xFF);
 		return r < 34 ? 4 : r < 42 ? 5 : -1;
 	}
 

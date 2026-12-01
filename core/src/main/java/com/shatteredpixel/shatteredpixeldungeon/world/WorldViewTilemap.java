@@ -15,6 +15,7 @@ public class WorldViewTilemap extends Tilemap {
 	public static final int VIEW_W = 64, VIEW_H = 48;
 
 	private final WorldGenerator gen;
+	private final ChunkCache cache;
 	private final long seed;
 	private final int[] data = new int[VIEW_W * VIEW_H];
 
@@ -25,6 +26,7 @@ public class WorldViewTilemap extends Tilemap {
 				new TextureFilm(Assets.Environment.WORLD_TILES, 16, 16));
 		this.seed = seed;
 		gen = new WorldGenerator(seed);
+		cache = new ChunkCache(gen, 48);
 		map(data, VIEW_W);
 	}
 
@@ -38,8 +40,8 @@ public class WorldViewTilemap extends Tilemap {
 		x = left * 16;
 		y = top * 16;
 
-		int worldLeft = level.worldX() + left;
-		int worldTop = level.worldY() + top;
+		int worldLeft = level.visualWorldX() + left;
+		int worldTop = level.visualWorldY() + top;
 		if (worldLeft == lastWorldX && worldTop == lastWorldY) return;
 		lastWorldX = worldLeft;
 		lastWorldY = worldTop;
@@ -48,7 +50,8 @@ public class WorldViewTilemap extends Tilemap {
 			int wy = worldTop + iy;
 			for (int ix = 0; ix < VIEW_W; ix++) {
 				int wx = worldLeft + ix;
-				int t = gen.terrainAt(wx, wy);
+				Chunk chunk = cache.get(Math.floorDiv(wx, Chunk.SIZE), Math.floorDiv(wy, Chunk.SIZE));
+				int t = chunk.get(Math.floorMod(wx, Chunk.SIZE), Math.floorMod(wy, Chunk.SIZE));
 				data[iy * VIEW_W + ix] = visualOf(t, wx, wy);
 			}
 		}

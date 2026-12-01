@@ -1505,6 +1505,7 @@ public class GameScene extends PixelScene {
 		}
 		shiftWorldEffects(scene, vsx, vsy);
 		Camera.main.shiftInstant(vsx, vsy);
+		level.syncVisualOrigin();
 		if (scene.worldView != null) {
 			//视口层紧跟相机重取景，不再整窗重传 128×128 地形
 			scene.worldView.follow(level, Camera.main);

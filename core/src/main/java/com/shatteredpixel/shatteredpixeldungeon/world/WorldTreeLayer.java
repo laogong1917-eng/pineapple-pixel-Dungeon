@@ -10,7 +10,7 @@ import java.util.ArrayList;
 
 /**
  * 独立的大树层：树不再是 16×16 的地形格，而是 2 倍大小、锚在格子底部的精灵。
- * 橡树分树干和树冠两层，树干不动、树冠随风左右摆；松树整棵轻摆。
+ * 橡树/松树都以根为轴做小角度摆动，不再整块左右平移。
  */
 public class WorldTreeLayer extends Group {
 
@@ -18,28 +18,31 @@ public class WorldTreeLayer extends Group {
 	private static final float SCALE = 2f;
 
 	private final WorldGenerator gen;
+	private final ChunkCache cache;
 	private final long seed;
-	private final ArrayList<Image> oakTrunks = new ArrayList<>();
-	private final ArrayList<Image> oakCrowns = new ArrayList<>();
+	private final ArrayList<Image> oaks = new ArrayList<>();
 	private final ArrayList<Image> pines = new ArrayList<>();
 
-	private final float[] oakBaseX = new float[100];
-	private final float[] oakPhase = new float[100];
-	private final float[] pineBaseX = new float[80];
+	private final float[] oakPhase = new float[120];
 	private final float[] pinePhase = new float[80];
 	private int oakUsed, pineUsed;
+	private float windTime;
 
 	private int lastLeft = Integer.MIN_VALUE, lastTop = Integer.MIN_VALUE;
 
 	public WorldTreeLayer(long seed) {
 		this.seed = seed;
 		this.gen = new WorldGenerator(seed);
-		for (int i = 0; i < 100; i++) {
-			oakTrunks.add(newTree(Assets.Environment.TREE_OAK_TRUNK));
-			oakCrowns.add(newTree(Assets.Environment.TREE_OAK_CROWN));
+		this.cache = new ChunkCache(gen, 48);
+		for (int i = 0; i < 120; i++) {
+			Image oak = newTree(Assets.Environment.TREE_OAK);
+			oak.origin.set(8, 32);
+			oaks.add(oak);
 		}
 		for (int i = 0; i < 80; i++) {
-			pines.add(newTree(Assets.Environment.TREE_PINE));
+			Image pine = newTree(Assets.Environment.TREE_PINE);
+			pine.origin.set(8, 16);
+			pines.add(pine);
 		}
 	}
 
@@ -62,58 +65,50 @@ public class WorldTreeLayer extends Group {
 		oakUsed = 0;
 		pineUsed = 0;
 		for (int iy = 0; iy < HALF_H * 2; iy++) {
-			int wy = level.worldY() + top + iy;
+			int wy = level.visualWorldY() + top + iy;
 			for (int ix = 0; ix < HALF_W * 2; ix++) {
-				int wx = level.worldX() + left + ix;
+				int wx = level.visualWorldX() + left + ix;
 				long h = WorldNoise.mix(seed ^ 0x7A11E5EEDL
 						^ (wx * 0x9E3779B97F4A7C15L) ^ (wy * 0xC2B2AE3D27D4EB4FL));
 				if ((h & 0xFF) >= 16) continue;
-				if (gen.terrainAt(wx, wy) != Terrain.GRASS) continue;
+				Chunk chunk = cache.get(Math.floorDiv(wx, Chunk.SIZE), Math.floorDiv(wy, Chunk.SIZE));
+				if (chunk.get(Math.floorMod(wx, Chunk.SIZE), Math.floorMod(wy, Chunk.SIZE)) != Terrain.GRASS) continue;
 
 				int lx = left + ix, ly = top + iy;
 				float phase = ((h >>> 16) & 0xFF) / 255f * 6.283f;
 				if ((h & 0x100) == 0) {
-					if (oakUsed >= oakTrunks.size()) continue;
-					int i = oakUsed++;
-					Image trunk = oakTrunks.get(i);
-					Image crown = oakCrowns.get(i);
-					trunk.visible = true;
-					crown.visible = true;
-					trunk.x = lx * 16 - 8;
-					trunk.y = ly * 16 - 16;
-					oakBaseX[i] = lx * 16 - 8;
-					oakPhase[i] = phase;
-					crown.x = oakBaseX[i];
-					crown.y = ly * 16 - 48;
+					if (oakUsed >= oaks.size()) continue;
+					Image oak = oaks.get(oakUsed);
+					oakPhase[oakUsed] = phase;
+					oakUsed++;
+					oak.visible = true;
+					oak.x = lx * 16 - 8;
+					oak.y = ly * 16 - 48;
+					oak.angle = 0;
 				} else {
 					if (pineUsed >= pines.size()) continue;
-					int i = pineUsed++;
-					Image pine = pines.get(i);
+					Image pine = pines.get(pineUsed);
+					pinePhase[pineUsed] = phase;
+					pineUsed++;
 					pine.visible = true;
-					pineBaseX[i] = lx * 16 - 8;
-					pinePhase[i] = phase;
-					pine.x = pineBaseX[i];
+					pine.x = lx * 16 - 8;
 					pine.y = ly * 16 - 16;
+					pine.angle = 0;
 				}
 			}
 		}
-		for (int i = oakUsed; i < oakTrunks.size(); i++) {
-			oakTrunks.get(i).visible = false;
-			oakCrowns.get(i).visible = false;
-		}
+		for (int i = oakUsed; i < oaks.size(); i++) oaks.get(i).visible = false;
 		for (int i = pineUsed; i < pines.size(); i++) pines.get(i).visible = false;
 	}
 
-	/** 每帧调用：树冠/松树随时间的横向摆动，相位由世界坐标决定。 */
+	/** 每帧调用：整棵树绕根部小角度倾斜，看起来像被风吹。 */
 	public void animate(float delta) {
 		windTime += delta;
 		for (int i = 0; i < oakUsed; i++) {
-			oakCrowns.get(i).x = oakBaseX[i] + (float) Math.sin(windTime * 1.15f + oakPhase[i]) * 2.2f;
+			oaks.get(i).angle = (float) Math.sin(windTime * 1.15f + oakPhase[i]) * 2.4f;
 		}
 		for (int i = 0; i < pineUsed; i++) {
-			pines.get(i).x = pineBaseX[i] + (float) Math.sin(windTime * 0.9f + pinePhase[i]) * 1.4f;
+			pines.get(i).angle = (float) Math.sin(windTime * 0.9f + pinePhase[i]) * 1.5f;
 		}
 	}
-
-	private float windTime;
 }

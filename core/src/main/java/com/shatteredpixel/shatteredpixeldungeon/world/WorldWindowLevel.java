@@ -35,10 +35,10 @@ public class WorldWindowLevel extends Level {
 	//每次平移多少格
 	public static final int SHIFT = 40;
 
-	private final long seed;
-	private final WorldGenerator generator;
-	private final ChunkCache cache;
-	private final int[] decor;
+	private long seed;
+	private WorldGenerator generator;
+	private ChunkCache cache;
+	private int[] decor;
 
 	//窗口左上角对应的世界坐标
 	private int worldX, worldY;
@@ -47,6 +47,15 @@ public class WorldWindowLevel extends Level {
 	private boolean rebasing = false;
 
 	public WorldWindowLevel(long seed) {
+		init(seed);
+	}
+
+	//存档反序列化需要无参构造；真正的 seed 从 bundle 里恢复
+	public WorldWindowLevel() {
+		init(0L);
+	}
+
+	private void init(long seed) {
 		this.seed = seed;
 		this.generator = new WorldGenerator(seed);
 		this.cache = new ChunkCache(generator, 64);
@@ -280,6 +289,9 @@ public class WorldWindowLevel extends Level {
 
 		entrance = (H / 2) * W + W / 2;
 		exit = entrance;
+		//世界没有楼梯；只保留一个跟着窗口中心走的入口标记，存档/读档位置才不会漂
+		transitions.clear();
+		transitions.add(new LevelTransition(this, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
 
 		Dungeon.observe();
 
@@ -324,19 +336,25 @@ public class WorldWindowLevel extends Level {
 
 	private static final String WORLD_X = "worldX";
 	private static final String WORLD_Y = "worldY";
+	private static final String WORLD_SEED = "worldSeed";
+	private static final String ENTRANCE = "entranceCell";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
+		bundle.put(WORLD_SEED, seed);
 		bundle.put(WORLD_X, worldX);
 		bundle.put(WORLD_Y, worldY);
+		bundle.put(ENTRANCE, entrance);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		init(bundle.getLong(WORLD_SEED));
 		worldX = bundle.getInt(WORLD_X);
 		worldY = bundle.getInt(WORLD_Y);
+		if (bundle.contains(ENTRANCE)) entrance = bundle.getInt(ENTRANCE);
 		rebuildDecor();
 	}
 

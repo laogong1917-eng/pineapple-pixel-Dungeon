@@ -6,20 +6,21 @@ import com.watabou.noosa.Tilemap;
 import com.watabou.noosa.TextureFilm;
 
 /**
- * 真正的视口流式渲染：每帧按相机位置从世界生成器取视野内的格子。
- * 不依赖 128×128 的逻辑窗口，所以不会在窗口边缘突然换出一大块区块。
+ * 视口流式地形。视野比屏幕大一圈（80×56），只有相机离开上次取景中心
+ * 8 格以上、或世界窗口平移时才重填；普通移动/拖镜头只移动相机，不重算区块。
  */
 public class WorldViewTilemap extends Tilemap {
 
-	//视野外多留一圈，防止相机平滑时露出空边
-	public static final int VIEW_W = 64, VIEW_H = 48;
+	public static final int VIEW_W = 80, VIEW_H = 56;
+	private static final int REFILL_STEP = 8;
 
 	private final WorldGenerator gen;
 	private final ChunkCache cache;
 	private final long seed;
 	private final int[] data = new int[VIEW_W * VIEW_H];
 
-	private int lastWorldX = Integer.MIN_VALUE, lastWorldY = Integer.MIN_VALUE;
+	private int lastCenterX = Integer.MIN_VALUE, lastCenterY = Integer.MIN_VALUE;
+	private int lastVisualX = Integer.MIN_VALUE, lastVisualY = Integer.MIN_VALUE;
 
 	public WorldViewTilemap(long seed) {
 		super(Assets.Environment.WORLD_TILES,
@@ -30,22 +31,29 @@ public class WorldViewTilemap extends Tilemap {
 		map(data, VIEW_W);
 	}
 
-	/** 由渲染线程每帧调用：跟随相机，只重填跨过格子边界时变化的那部分。 */
 	public void follow(WorldWindowLevel level, com.watabou.noosa.Camera cam) {
 		int centerX = (int) Math.floor((cam.scroll.x + cam.width / 2f) / 16f);
 		int centerY = (int) Math.floor((cam.scroll.y + cam.height / 2f) / 16f);
+
+		boolean originChanged = level.visualWorldX() != lastVisualX || level.visualWorldY() != lastVisualY;
+		if (!originChanged && lastCenterX != Integer.MIN_VALUE
+				&& Math.abs(centerX - lastCenterX) < REFILL_STEP
+				&& Math.abs(centerY - lastCenterY) < REFILL_STEP) {
+			return;
+		}
+
+		lastCenterX = centerX;
+		lastCenterY = centerY;
+		lastVisualX = level.visualWorldX();
+		lastVisualY = level.visualWorldY();
+
 		int left = centerX - VIEW_W / 2;
 		int top = centerY - VIEW_H / 2;
-
 		x = left * 16;
 		y = top * 16;
 
 		int worldLeft = level.visualWorldX() + left;
 		int worldTop = level.visualWorldY() + top;
-		if (worldLeft == lastWorldX && worldTop == lastWorldY) return;
-		lastWorldX = worldLeft;
-		lastWorldY = worldTop;
-
 		for (int iy = 0; iy < VIEW_H; iy++) {
 			int wy = worldTop + iy;
 			for (int ix = 0; ix < VIEW_W; ix++) {
@@ -79,11 +87,11 @@ public class WorldViewTilemap extends Tilemap {
 			case Terrain.HIGH_GRASS:
 			case Terrain.FURROWED_GRASS:
 				int r = (int) ((h >>> 8) & 0xFF);
-				if (r < 6) return 12;                        // 灌木
-				if (r < 9) return 13;                        // 石头
-				if (r < 14) return 14;                       // 高草
-				if (r < 20) return (h & 1) == 0 ? 3 : 15;    // 花
-				return (int) Math.floorMod(h, 3);            // 草地三种底色
+				if (r < 6) return 12;
+				if (r < 9) return 13;
+				if (r < 14) return 14;
+				if (r < 20) return (h & 1) == 0 ? 3 : 15;
+				return 0;
 			default:
 				return 0;
 		}

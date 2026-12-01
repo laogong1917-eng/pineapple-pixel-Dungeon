@@ -14,7 +14,8 @@ import java.util.ArrayList;
  */
 public class WorldTreeLayer extends Group {
 
-	private static final int HALF_W = 28, HALF_H = 20;
+	private static final int HALF_W = 32, HALF_H = 24;
+	private static final int REFILL_STEP = 8;
 	private static final float SCALE = 2f;
 
 	private final WorldGenerator gen;
@@ -28,7 +29,8 @@ public class WorldTreeLayer extends Group {
 	private int oakUsed, pineUsed;
 	private float windTime;
 
-	private int lastLeft = Integer.MIN_VALUE, lastTop = Integer.MIN_VALUE;
+	private int lastCenterX = Integer.MIN_VALUE, lastCenterY = Integer.MIN_VALUE;
+	private int lastVisualX = Integer.MIN_VALUE, lastVisualY = Integer.MIN_VALUE;
 
 	public WorldTreeLayer(long seed) {
 		this.seed = seed;
@@ -58,9 +60,16 @@ public class WorldTreeLayer extends Group {
 		int centerX = (int) Math.floor((cam.scroll.x + cam.width / 2f) / 16f);
 		int centerY = (int) Math.floor((cam.scroll.y + cam.height / 2f) / 16f);
 		int left = centerX - HALF_W, top = centerY - HALF_H;
-		if (left == lastLeft && top == lastTop) return;
-		lastLeft = left;
-		lastTop = top;
+		boolean originChanged = level.visualWorldX() != lastVisualX || level.visualWorldY() != lastVisualY;
+		if (!originChanged && lastCenterX != Integer.MIN_VALUE
+				&& Math.abs(centerX - lastCenterX) < REFILL_STEP
+				&& Math.abs(centerY - lastCenterY) < REFILL_STEP) {
+			return;
+		}
+		lastCenterX = centerX;
+		lastCenterY = centerY;
+		lastVisualX = level.visualWorldX();
+		lastVisualY = level.visualWorldY();
 
 		oakUsed = 0;
 		pineUsed = 0;
@@ -70,7 +79,7 @@ public class WorldTreeLayer extends Group {
 				int wx = level.visualWorldX() + left + ix;
 				long h = WorldNoise.mix(seed ^ 0x7A11E5EEDL
 						^ (wx * 0x9E3779B97F4A7C15L) ^ (wy * 0xC2B2AE3D27D4EB4FL));
-				if ((h & 0xFF) >= 16) continue;
+				if ((h & 0xFF) >= 10) continue;
 				Chunk chunk = cache.get(Math.floorDiv(wx, Chunk.SIZE), Math.floorDiv(wy, Chunk.SIZE));
 				if (chunk.get(Math.floorMod(wx, Chunk.SIZE), Math.floorMod(wy, Chunk.SIZE)) != Terrain.GRASS) continue;
 

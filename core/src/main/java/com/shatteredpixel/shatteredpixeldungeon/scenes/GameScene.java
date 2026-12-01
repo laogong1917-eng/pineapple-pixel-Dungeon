@@ -1469,22 +1469,34 @@ public class GameScene extends PixelScene {
 	                               final int dx, final int dy,
 	                               final java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob> escaped) {
 		if (Game.onRenderThread()) {
-			applyWorldRebase(level, dx, dy, escaped);
+			fastWorldRebase(level, dx, dy, escaped);
+			slowWorldRebase(level);
 			return;
 		}
-		//不要在 Actor 线程上等渲染线程：低帧率设备上等待会表现为“回合卡死”。
-		//投递到渲染线程，下一帧开头会先于绘制把相机、地图和精灵一起平移。
+		//先同步提交相机/精灵（很快），避免平移那一帧玩家被“拉回去”；
+		//地形/树的重填放到后面，不让 Actor 线程等整块重算。
+		final java.util.concurrent.CountDownLatch fastDone = new java.util.concurrent.CountDownLatch(1);
 		Game.runOnRenderThread(new com.watabou.utils.Callback() {
 			@Override
 			public void call() {
-				applyWorldRebase(level, dx, dy, escaped);
+				try {
+					fastWorldRebase(level, dx, dy, escaped);
+				} finally {
+					fastDone.countDown();
+				}
+				slowWorldRebase(level);
 			}
 		});
+		try {
+			fastDone.await(80, java.util.concurrent.TimeUnit.MILLISECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
-	private static void applyWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,
-	                                     int dx, int dy,
-	                                     java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob> escaped) {
+	private static void fastWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,
+	                                    int dx, int dy,
+	                                    java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob> escaped) {
 		final float vsx = -dx * DungeonTilemap.SIZE;
 		final float vsy = -dy * DungeonTilemap.SIZE;
 		if (scene == null || level != Dungeon.level) return;
@@ -1507,7 +1519,17 @@ public class GameScene extends PixelScene {
 		Camera.main.shiftInstant(vsx, vsy);
 		level.syncVisualOrigin();
 		if (scene.worldView != null) {
-			//视口层紧跟相机重取景，不再整窗重传 128×128 地形
+			scene.worldView.x += vsx;
+			scene.worldView.y += vsy;
+		}
+		if (scene.treeLayer != null) {
+			scene.treeLayer.shiftVisuals(vsx, vsy);
+		}
+	}
+
+	private static void slowWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level) {
+		if (scene == null || level != Dungeon.level) return;
+		if (scene.worldView != null) {
 			scene.worldView.follow(level, Camera.main);
 		}
 		if (scene.treeLayer != null) {

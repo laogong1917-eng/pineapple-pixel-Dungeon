@@ -110,6 +110,12 @@ public class WorldTreeLayer extends Group {
 		for (int i = pineUsed; i < pines.size(); i++) pines.get(i).visible = false;
 	}
 
+	/** 平移提交时先把现有树一起移动，避免相机已移、树还留在旧位置的一帧。 */
+	public void shiftVisuals(float sx, float sy) {
+		for (Image im : oaks) { im.x += sx; im.y += sy; }
+		for (Image im : pines) { im.x += sx; im.y += sy; }
+	}
+
 	/** 每帧调用：整棵树绕根部小角度倾斜，看起来像被风吹。 */
 	public void animate(float delta) {
 		windTime += delta;

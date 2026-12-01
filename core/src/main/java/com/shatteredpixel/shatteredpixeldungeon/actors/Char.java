@@ -166,6 +166,21 @@ import java.util.LinkedHashSet;
 public abstract class Char extends Actor {
 	
 	public int pos = 0;
+
+	/** 角色当前的世界坐标（非开放世界时退化为关卡坐标）。 */
+	public int worldX() {
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			return ((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).worldXOf(pos);
+		}
+		return Dungeon.level == null ? 0 : pos % Dungeon.level.width();
+	}
+
+	public int worldY() {
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			return ((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).worldYOf(pos);
+		}
+		return Dungeon.level == null ? 0 : pos / Dungeon.level.width();
+	}
 	
 	public CharSprite sprite;
 	

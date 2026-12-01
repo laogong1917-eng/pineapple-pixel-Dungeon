@@ -163,6 +163,26 @@ public class WorldWindowLevel extends Level {
 		return worldX;
 	}
 
+	/** 本地 cell 下标 → 世界坐标。 */
+	public int worldXOf(int cell) {
+		return worldX + Math.floorMod(cell, W);
+	}
+
+	public int worldYOf(int cell) {
+		return worldY + Math.floorDiv(cell, W);
+	}
+
+	/** 世界坐标 → 本地下标；不在当前窗口时返回 -1。 */
+	public int localOf(int wx, int wy) {
+		int lx = wx - worldX, ly = wy - worldY;
+		if (lx < 0 || ly < 0 || lx >= W || ly >= H) return -1;
+		return ly * W + lx;
+	}
+
+	public boolean containsWorld(int wx, int wy) {
+		return localOf(wx, wy) >= 0;
+	}
+
 	public int visualWorldX() {
 		return visualWorldX;
 	}

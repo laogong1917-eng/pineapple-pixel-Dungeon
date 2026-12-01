@@ -29,11 +29,11 @@ import java.util.ArrayList;
  */
 public class WorldWindowLevel extends Level {
 
-	public static final int W = 128, H = 128;
+	public static final int W = 192, H = 192;
 	//靠近边缘多少格开始平移（镜头拉近后，这个距离必须大于屏幕能看到的半径）
-	public static final int MARGIN = 36;
+	public static final int MARGIN = 56;
 	//每次平移多少格
-	public static final int SHIFT = 40;
+	public static final int SHIFT = 64;
 
 	private long seed;
 	private WorldGenerator generator;

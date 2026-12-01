@@ -465,6 +465,7 @@ public class WorldWindowLevel extends Level {
 	private static final String WORLD_SEED = "worldSeed";
 	private static final String ENTRANCE = "entranceCell";
 	private static final String WORLD_SEEN = "worldSeen";
+	private static final String WORLD_VISITED = "worldVisitedChunks";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -473,7 +474,7 @@ public class WorldWindowLevel extends Level {
 		bundle.put(WORLD_X, worldX);
 		bundle.put(WORLD_Y, worldY);
 		bundle.put(ENTRANCE, entrance);
-		bundle.put(WORLD_SEEN, worldSeen.serialize());
+		bundle.put(WORLD_VISITED, worldSeen.serialize());
 	}
 
 	@Override

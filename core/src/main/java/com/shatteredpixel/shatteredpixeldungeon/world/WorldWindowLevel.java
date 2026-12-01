@@ -29,7 +29,7 @@ import java.util.ArrayList;
  */
 public class WorldWindowLevel extends Level {
 
-	public static final int W = 512, H = 512;
+	public static final int W = 192, H = 192;
 	//靠近边缘多少格开始平移（镜头拉近后，这个距离必须大于屏幕能看到的半径）
 	public static final int MARGIN = 56;
 	//每次平移多少格
@@ -250,8 +250,24 @@ public class WorldWindowLevel extends Level {
 	 */
 	public void afterHeroAction() {
 		if (rebasing || com.watabou.noosa.Game.switchingScene() || Dungeon.hero == null || Dungeon.level != this) return;
-		//固定大世界，不再重定位窗口；只更新 20 格视野
-		computeWorldFov(false);
+		clampHero();
+		int hx = Dungeon.hero.pos % W;
+		int hy = Dungeon.hero.pos / W;
+		int dx = hx < MARGIN ? -SHIFT : hx >= W - MARGIN ? SHIFT : 0;
+		int dy = hy < MARGIN ? -SHIFT : hy >= H - MARGIN ? SHIFT : 0;
+		if (dx == 0 && dy == 0) {
+			computeWorldFov(false);
+			return;
+		}
+		rebasing = true;
+		try {
+			rebase(dx, dy);
+		} catch (Throwable t) {
+			com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.reportException(t);
+			clampHero();
+		} finally {
+			rebasing = false;
+		}
 	}
 
 	//任何情况下英雄都不允许落在窗口外圈或越界，否则视野扫描会让 Actor 线程崩溃
@@ -290,8 +306,8 @@ public class WorldWindowLevel extends Level {
 		//旧窗口的 (x,y) 在新窗口里是 (x-dx, y-dy)
 		int shift = -dx - dy * W;
 
-		java.util.Arrays.fill(visited, false);
-		java.util.Arrays.fill(mapped, false);
+		shiftInto(visited, dx, dy);
+		shiftInto(mapped, dx, dy);
 		shiftInto(heroFOV, dx, dy);
 		if (discoverable != null) shiftInto(discoverable, dx, dy);
 

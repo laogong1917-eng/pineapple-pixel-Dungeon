@@ -43,6 +43,8 @@
 - 新增地表图集 `environment/camp/world_tiles.png`：草地与沙地取自
   [Warped Pixel Dungeon](https://github.com/GabriWar/Warped-Pixel-Dungeon)（GPLv3）的 overworld 图集；
   树、灌木、石头、花和柔和水面由本项目在 `E:\mine git\_smoke\_mkworldtiles.py` 里合成，可继续替换。
+- 大树层 `WorldTreeLayer`：橡树取 WA `overworld_dress.png` 的 57+58（树冠+树干），松树取 54，
+  独立精灵按 2 倍大小锚在格子底部，不再是小方块树。
 - 更完整的海岸/水面可以直接用 WA 的 `WATER_SHORE`（`tiles_overworld` 第 19 行起）做自动拼接。
 
 ## 已知限制 / 后续

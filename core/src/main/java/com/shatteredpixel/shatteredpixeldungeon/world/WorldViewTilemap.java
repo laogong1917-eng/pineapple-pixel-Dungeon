@@ -76,11 +76,10 @@ public class WorldViewTilemap extends Tilemap {
 			case Terrain.HIGH_GRASS:
 			case Terrain.FURROWED_GRASS:
 				int r = (int) ((h >>> 8) & 0xFF);
-				if (r < 8) return (h & 1) == 0 ? 10 : 11;    // 树
-				if (r < 13) return 12;                       // 灌木
-				if (r < 16) return 13;                       // 石头
-				if (r < 21) return 14;                       // 高草
-				if (r < 26) return (h & 1) == 0 ? 3 : 15;    // 花
+				if (r < 6) return 12;                        // 灌木
+				if (r < 9) return 13;                        // 石头
+				if (r < 14) return 14;                       // 高草
+				if (r < 20) return (h & 1) == 0 ? 3 : 15;    // 花
 				return (int) Math.floorMod(h, 3);            // 草地三种底色
 			default:
 				return 0;

@@ -170,6 +170,7 @@ public class GameScene extends PixelScene {
 	private SkinnedBlock water;
 	private DungeonTerrainTilemap tiles;
 	private com.shatteredpixel.shatteredpixeldungeon.world.WorldViewTilemap worldView;
+	private com.shatteredpixel.shatteredpixeldungeon.world.WorldTreeLayer treeLayer;
 	private GridTileMap visualGrid;
 	private WallOcclusionTilemap occlusion;
 	private TerrainFeaturesTilemap terrainFeatures;
@@ -319,6 +320,11 @@ public class GameScene extends PixelScene {
 
 		customTerrain = new Group();
 		terrain.add(customTerrain);
+
+		if (worldLevel) {
+			treeLayer = new com.shatteredpixel.shatteredpixeldungeon.world.WorldTreeLayer(Dungeon.seed);
+			add(treeLayer);
+		}
 
 		levelVisuals = Dungeon.level.addVisuals();
 		add(levelVisuals);
@@ -945,6 +951,9 @@ public class GameScene extends PixelScene {
 		if (worldView != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			worldView.follow((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level, Camera.main);
 		}
+		if (treeLayer != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			treeLayer.update((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level, Camera.main);
+		}
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
 
@@ -1498,7 +1507,11 @@ public class GameScene extends PixelScene {
 		if (scene.worldView != null) {
 			//视口层紧跟相机重取景，不再整窗重传 128×128 地形
 			scene.worldView.follow(level, Camera.main);
-		} else {
+		}
+		if (scene.treeLayer != null) {
+			scene.treeLayer.update(level, Camera.main);
+		}
+		if (scene.worldView == null) {
 			updateMap();
 		}
 	}

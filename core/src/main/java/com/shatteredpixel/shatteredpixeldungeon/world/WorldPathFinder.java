@@ -39,4 +39,25 @@ public final class WorldPathFinder {
 		ArrayList<int[]> path = findWorld(level, fromWx, fromWy, toWx, toWy, passable);
 		return path == null || path.isEmpty() ? null : path.get(0);
 	}
+
+	/** 本地调用点门面：内部转世界坐标走一遍，再映射回本地下标。 */
+	public static PathFinder.Path findLocal(WorldWindowLevel level, int from, int to, boolean[] passable) {
+		ArrayList<int[]> world = findWorld(level,
+				level.worldXOf(from), level.worldYOf(from),
+				level.worldXOf(to), level.worldYOf(to), passable);
+		if (world == null) return null;
+		PathFinder.Path out = new PathFinder.Path();
+		for (int[] p : world) {
+			int local = level.localOf(p[0], p[1]);
+			if (local >= 0) out.add(local);
+		}
+		return out;
+	}
+
+	public static int getStepLocal(WorldWindowLevel level, int from, int to, boolean[] passable) {
+		int[] w = firstStepWorld(level,
+				level.worldXOf(from), level.worldYOf(from),
+				level.worldXOf(to), level.worldYOf(to), passable);
+		return w == null ? -1 : level.localOf(w[0], w[1]);
+	}
 }

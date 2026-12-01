@@ -138,7 +138,7 @@ public class Game implements ApplicationListener {
 
 			Game.width = width;
 			Game.height = height;
-			Gdx.gl.glViewport(0, 0, width, height);
+			Gdx.gl.glViewport(0, 0, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
 			
 			resetScene();
 		}

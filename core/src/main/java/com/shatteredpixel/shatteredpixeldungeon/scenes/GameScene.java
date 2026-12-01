@@ -953,6 +953,7 @@ public class GameScene extends PixelScene {
 		}
 		if (treeLayer != null && Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			treeLayer.update((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level, Camera.main);
+			treeLayer.animate(Game.elapsed);
 		}
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
@@ -1510,6 +1511,7 @@ public class GameScene extends PixelScene {
 		}
 		if (scene.treeLayer != null) {
 			scene.treeLayer.update(level, Camera.main);
+			scene.treeLayer.animate(Game.elapsed);
 		}
 		if (scene.worldView == null) {
 			updateMap();

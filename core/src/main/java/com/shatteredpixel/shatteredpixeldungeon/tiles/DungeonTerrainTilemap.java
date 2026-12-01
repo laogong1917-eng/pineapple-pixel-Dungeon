@@ -54,7 +54,7 @@ public class DungeonTerrainTilemap extends DungeonTilemap {
 			return DungeonTileSheet.getVisualWithAlts(visual, pos);
 		}
 
-		if (tile == Terrain.WATER) {
+		if (tile == Terrain.WATER || tile == Terrain.DEEP_WATER) {
 			return DungeonTileSheet.stitchWaterTile(
 					map[pos + PathFinder.CIRCLE4[0]],
 					map[pos + PathFinder.CIRCLE4[1]],

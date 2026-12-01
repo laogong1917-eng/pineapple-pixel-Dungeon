@@ -34,6 +34,13 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.camp.CampCritters;
+import com.shatteredpixel.shatteredpixeldungeon.camp.ScreenFX;
+import com.shatteredpixel.shatteredpixeldungeon.world.WorldFog;
+import com.shatteredpixel.shatteredpixeldungeon.camp.RaidLighting;
+import com.shatteredpixel.shatteredpixeldungeon.camp.CampEnvironment;
+import com.shatteredpixel.shatteredpixeldungeon.camp.Expedition;
+import com.shatteredpixel.shatteredpixeldungeon.camp.ExpeditionHUD;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
@@ -68,6 +75,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CampLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -111,6 +119,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.TargetHealthIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toast;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.camp.CampUpgrades;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndGame;
@@ -231,6 +240,16 @@ public class GameScene extends PixelScene {
 		
 		super.create();
 		Camera.main.zoom( GameMath.gate(minZoom, defaultZoom + SPDSettings.zoom(), maxZoom));
+
+		//出击区域镜头拉近，避免整张荒野一眼看穿
+		if (Expedition.inRaid()) {
+			Camera.main.zoom(Math.min(maxZoom, defaultZoom * 1.75f));
+		}
+
+		//开放世界同样拉近：固定圆形视野内能看清一格一格的地形
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			Camera.main.zoom(Math.min(maxZoom, defaultZoom * 1.6f));
+		}
 		Camera.main.edgeScroll.set(1);
 
 		switch (SPDSettings.cameraFollow()) {
@@ -245,9 +264,18 @@ public class GameScene extends PixelScene {
 		float largeInsetTop = Game.platform.getSafeInsets(PlatformSupport.INSET_LRG).scale(1f/defaultZoom).top;
 
 		scene = this;
+		if (Dungeon.level instanceof CampLevel) {
+			((CampLevel) Dungeon.level).updateNpcSchedule();
+			((CampLevel) Dungeon.level).updateComfort();
+			if (CampUpgrades.stash + CampUpgrades.well + CampUpgrades.garden == 0) {
+				GLog.h("帐篷旁的大告示牌是营地升级板，可用金币升级仓库、水井和菜地。");
+			}
+		}
 
 		terrain = new Group();
 		add( terrain );
+
+		final boolean worldLevel = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel;
 
 		water = new SkinnedBlock(
 			Dungeon.level.width() * DungeonTilemap.SIZE,
@@ -255,13 +283,18 @@ public class GameScene extends PixelScene {
 			Dungeon.level.waterTex() );
 		water.autoAdjust = true;
 		terrain.add( water );
+		if (worldLevel) water.visible = false;
 
 		ripples = new Group();
 		terrain.add( ripples );
 
 		DungeonTileSheet.setupVariance(Dungeon.level.map.length, Dungeon.seedCurDepth());
 		
-		tiles = new DungeonTerrainTilemap();
+		if (worldLevel) {
+			tiles = new com.shatteredpixel.shatteredpixeldungeon.world.WorldTerrainTilemap();
+		} else {
+			tiles = new DungeonTerrainTilemap();
+		}
 		terrain.add( tiles );
 
 		customTiles = new Group();
@@ -269,18 +302,24 @@ public class GameScene extends PixelScene {
 
 		visualGrid = new GridTileMap();
 		terrain.add( visualGrid );
+		if (worldLevel) visualGrid.visible = false;
 
 		occlusion = new WallOcclusionTilemap();
 		terrain.add( occlusion );
+		if (worldLevel) occlusion.visible = false;
 
 		terrainFeatures = new TerrainFeaturesTilemap(Dungeon.level.plants, Dungeon.level.traps);
 		terrain.add(terrainFeatures);
+		if (worldLevel) terrainFeatures.visible = false;
 
 		customTerrain = new Group();
 		terrain.add(customTerrain);
 
 		levelVisuals = Dungeon.level.addVisuals();
 		add(levelVisuals);
+		if (Expedition.inRaid()) {
+			add(new CampCritters(0, 0, Dungeon.level.width() * 16, Dungeon.level.height() * 16, 6, 8));
+		}
 
 		floorEmitters = new Group();
 		add(floorEmitters);
@@ -312,9 +351,11 @@ public class GameScene extends PixelScene {
 		
 		raisedTerrain = new RaisedTerrainTilemap();
 		add( raisedTerrain );
+		if (worldLevel) raisedTerrain.visible = false;
 
 		walls = new DungeonWallsTilemap();
 		add(walls);
+		if (worldLevel) walls.visible = false;
 
 		customWalls = new Group();
 		add(customWalls);
@@ -324,6 +365,7 @@ public class GameScene extends PixelScene {
 
 		wallBlocking = new WallBlockingTilemap();
 		add (wallBlocking);
+		if (worldLevel) wallBlocking.visible = false;
 
 		add( emitters );
 		add( effects );
@@ -339,11 +381,25 @@ public class GameScene extends PixelScene {
 
 		fog = new FogOfWar( Dungeon.level.width(), Dungeon.level.height() );
 		add( fog );
+		//开放世界用固定的圆形视野（WorldFog），不再让地牢式迷雾参与绘制；
+		//这样跨窗口平移时也不会有雾纹理与地图错位的黑屏
+		if (worldLevel) ((com.watabou.noosa.Visual) fog).visible = false;
 
 		spells = new Group();
 		add( spells );
 
 		add(overFogEffects);
+
+		//汉字地牢营地：昼夜/天气层，放在迷雾之上、状态栏之下
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			add(new WorldFog());
+		} else if (Dungeon.level instanceof CampLevel) {
+			add(new ScreenFX());
+			add(new CampEnvironment());
+		} else if (Expedition.inRaid()) {
+			add(new ScreenFX());
+			add(new RaidLighting());
+		}
 
 		checkedCells = new Group();
 		add(checkedCells);
@@ -378,6 +434,10 @@ public class GameScene extends PixelScene {
 		add( emoicons );
 		
 		add( cellSelector = new CellSelector( tiles ) );
+
+		if (Expedition.inRaid()) {
+			add(new ExpeditionHUD());
+		}
 
 		int uiSize = SPDSettings.interfaceSize();
 
@@ -606,9 +666,14 @@ public class GameScene extends PixelScene {
 		Camera.main.panTo(hero.center(), 2.5f);
 
 		if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
-			if (Dungeon.depth == Statistics.deepestFloor
+			if (Dungeon.depth > 0
+					&& Dungeon.depth == Statistics.deepestFloor
 					&& (InterlevelScene.mode == InterlevelScene.Mode.DESCEND || InterlevelScene.mode == InterlevelScene.Mode.FALL)) {
-				GLog.h(Messages.get(this, "descend"), Dungeon.depth);
+				if (Expedition.inRaid()) {
+					GLog.h("进入「" + Expedition.zoneName() + "」。找到楼梯撤离，就能把随身物资带回营地。");
+				} else {
+					GLog.h(Messages.get(this, "descend"), Dungeon.depth);
+				}
 				Sample.INSTANCE.play(Assets.Sounds.DESCEND);
 				
 				for (Char ch : Actor.chars()){
@@ -639,6 +704,10 @@ public class GameScene extends PixelScene {
 				GLog.h(Messages.get(this, "warp"));
 			} else if (InterlevelScene.mode == InterlevelScene.Mode.RESURRECT) {
 				GLog.h(Messages.get(this, "resurrect"), Dungeon.depth);
+			} else if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+				GLog.h("你醒在一片走不到头的荒野里。没有楼梯，也没有尽头。");
+			} else if (Dungeon.depth == 0) {
+				GLog.h("你回到了营地。和营地里的人聊聊，或走到南边大门选择出击地点。");
 			} else {
 				GLog.h(Messages.get(this, "return"), Dungeon.depth);
 			}
@@ -1369,6 +1438,86 @@ public class GameScene extends PixelScene {
 		updateFog();
 	}
 
+	/**
+	 * 开放世界窗口平移：地形、实体和相机在同一帧里移动同样的像素，
+	 * 画面不会出现换页。调用方在英雄行动线程里等待渲染线程完成，
+	 * 保证下一帧之前地图与精灵已经对齐。
+	 */
+	public static void worldRebase(final com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,
+	                               final int dx, final int dy,
+	                               final java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob> escaped) {
+		if (Game.onRenderThread()) {
+			applyWorldRebase(level, dx, dy, escaped);
+			return;
+		}
+		final java.util.concurrent.CountDownLatch applied = new java.util.concurrent.CountDownLatch(1);
+		Game.runOnRenderThread(new com.watabou.utils.Callback() {
+			@Override
+			public void call() {
+				try {
+					applyWorldRebase(level, dx, dy, escaped);
+				} finally {
+					applied.countDown();
+				}
+			}
+		});
+		try {
+			applied.await(250, java.util.concurrent.TimeUnit.MILLISECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private static void applyWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,
+	                                     int dx, int dy,
+	                                     java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob> escaped) {
+		final float vsx = -dx * DungeonTilemap.SIZE;
+		final float vsy = -dy * DungeonTilemap.SIZE;
+		if (scene == null || level != Dungeon.level) return;
+		if (Dungeon.hero != null && Dungeon.hero.sprite != null) {
+			Dungeon.hero.sprite.shiftWorld(vsx, vsy);
+		}
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : level.mobs) {
+			if (m.sprite != null) m.sprite.shiftWorld(vsx, vsy);
+		}
+		for (com.shatteredpixel.shatteredpixeldungeon.items.Heap h : level.heaps.valueList()) {
+			if (h.sprite != null) {
+				h.sprite.x += vsx;
+				h.sprite.y += vsy;
+			}
+		}
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : escaped) {
+			if (m.sprite != null) m.sprite.killAndErase();
+		}
+		shiftWorldEffects(scene, vsx, vsy);
+		Camera.main.shiftInstant(vsx, vsy);
+		updateMap();
+	}
+
+	//把画面上的临时特效/文字随窗口一起平移，避免重定位瞬间残影留在原地
+	private static void shiftWorldEffects(GameScene s, float sx, float sy) {
+		com.watabou.noosa.Group[] groups = {
+				s.floorEmitters, s.emitters, s.effects, s.gases,
+				s.spells, s.statuses, s.emoicons, s.overFogEffects, s.healthIndicators
+		};
+		for (com.watabou.noosa.Group g : groups) {
+			if (g != null) shiftGizmo(g, sx, sy);
+		}
+	}
+
+	private static void shiftGizmo(com.watabou.noosa.Gizmo g, float sx, float sy) {
+		if (g == null) return;
+		if (g instanceof com.watabou.noosa.Group) {
+			for (com.watabou.noosa.Gizmo child : new java.util.ArrayList<>(((com.watabou.noosa.Group) g).members())) {
+				shiftGizmo(child, sx, sy);
+			}
+		} else if (g instanceof com.watabou.noosa.Visual) {
+			com.watabou.noosa.Visual v = (com.watabou.noosa.Visual) g;
+			v.x += sx;
+			v.y += sy;
+		}
+	}
+
 	//updates the whole map
 	public static void updateMap() {
 		if (scene != null) {
@@ -1931,3 +2080,4 @@ public class GameScene extends PixelScene {
 		}
 	};
 }
+

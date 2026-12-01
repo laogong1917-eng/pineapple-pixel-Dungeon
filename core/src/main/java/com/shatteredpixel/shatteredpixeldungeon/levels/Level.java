@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.camp.Expedition;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen;
@@ -557,6 +558,7 @@ public abstract class Level implements Bundlable {
 	abstract protected void createItems();
 
 	public int entrance(){
+		if (entrance > 0) return entrance;
 		LevelTransition l = getTransition(null);
 		if (l != null){
 			return l.cell();
@@ -603,6 +605,19 @@ public abstract class Level implements Bundlable {
 	public boolean activateTransition(Hero hero, LevelTransition transition){
 		if (locked){
 			return false;
+		}
+
+		//汉字地牢：出击关卡里通往营地的出口按「返回」处理，而不是继续下潜
+		if (Expedition.inRaid()
+				&& (transition.type == LevelTransition.Type.REGULAR_EXIT
+						|| transition.type == LevelTransition.Type.BRANCH_EXIT)
+				&& transition.destDepth == 0
+				&& transition.destBranch == Expedition.CAMP_BRANCH) {
+			beforeTransition();
+			InterlevelScene.curTransition = transition;
+			InterlevelScene.mode = InterlevelScene.Mode.ASCEND;
+			Game.switchScene(InterlevelScene.class);
+			return true;
 		}
 
 		beforeTransition();

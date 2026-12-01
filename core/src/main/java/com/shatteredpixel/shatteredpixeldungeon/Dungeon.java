@@ -43,6 +43,11 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
+import com.shatteredpixel.shatteredpixeldungeon.camp.CampUpgrades;
+import com.shatteredpixel.shatteredpixeldungeon.camp.CampWeather;
+import com.shatteredpixel.shatteredpixeldungeon.camp.Expedition;
+import com.shatteredpixel.shatteredpixeldungeon.camp.WorldTime;
+import com.shatteredpixel.shatteredpixeldungeon.camp.Zone;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -54,6 +59,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CampLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
@@ -213,6 +219,12 @@ public class Dungeon {
 	public static long seed;
 	public static long lastPlayed;
 
+	//每次出击额外混入的随机盐，保证同一地点的地图不是一成不变的
+	public static long raidSalt;
+
+	//世界时间：一次昼夜 2500 回合，营地和出击地图共用
+	public static int cycleTurn;
+
 	//we initialize the seed separately so that things like interlevelscene can access it early
 	public static void initSeed(){
 		if (daily) {
@@ -260,9 +272,12 @@ public class Dungeon {
 		QuickSlotButton.reset();
 		Toolbar.swappedQuickslots = false;
 		
-		depth = 1;
-		branch = 0;
+		depth = 0;
+		branch = Expedition.CAMP_BRANCH;
 		generatedLevels.clear();
+		cycleTurn = WorldTime.START_TURN;
+		CampWeather.reset();
+		CampUpgrades.reset();
 
 		gold = 0;
 		energy = 0;
@@ -300,6 +315,11 @@ public class Dungeon {
 		Actor.clear();
 		
 		Level level;
+		if (com.shatteredpixel.shatteredpixeldungeon.world.WorldMode.enabled) {
+			level = new com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel(seed);
+			level.create();
+			return level;
+		}
 		if (branch == 0) {
 			switch (depth) {
 				case 1:
@@ -370,6 +390,8 @@ public class Dungeon {
 				default:
 					level = new DeadEndLevel();
 			}
+		} else if (branch == Expedition.CAMP_BRANCH && depth == 0) {
+			level = new CampLevel();
 		} else {
 			level = new DeadEndLevel();
 		}
@@ -395,7 +417,15 @@ public class Dungeon {
 
 		Statistics.qualifiedForBossRemainsBadge = false;
 		
-		level.create();
+		//区域地图：出击区域强制使用大型地图
+		if (branch == 0 && depth > 0 && Zone.byDepth(depth) != null) {
+			level.feeling = Level.Feeling.LARGE;
+		}		level.create();
+
+		//汉字地牢：每次出击的地图都要接到营地，并补撒一批物资
+		if (branch == 0 && depth > 0) {
+			Expedition.prepareLevel(level);
+		}
 		
 		if (branch == 0) Statistics.qualifiedForNoKilling = !bossLevel();
 		Statistics.qualifiedForBossChallengeBadge = false;
@@ -412,7 +442,12 @@ public class Dungeon {
 	}
 
 	public static long seedCurDepth(){
-		return seedForDepth(depth, branch);
+		long result = seedForDepth(depth, branch);
+		//出击地图每次都要不一样
+		if (branch == 0 && depth > 0 && Zone.byDepth(depth) != null) {
+			result ^= raidSalt;
+		}
+		return result;
 	}
 
 	public static long seedForDepth(int depth, int branch){
@@ -610,6 +645,7 @@ public class Dungeon {
 	private static final String HERO		= "hero";
 	private static final String DEPTH		= "depth";
 	private static final String BRANCH		= "branch";
+	private static final String CYCLE_TURN	= "cycle_turn";
 	private static final String GENERATED_LEVELS    = "generated_levels";
 	private static final String GOLD		= "gold";
 	private static final String ENERGY		= "energy";
@@ -637,6 +673,9 @@ public class Dungeon {
 			bundle.put( HERO, hero );
 			bundle.put( DEPTH, depth );
 			bundle.put( BRANCH, branch );
+			bundle.put( CYCLE_TURN, cycleTurn );
+			CampWeather.store( bundle );
+			CampUpgrades.store( bundle );
 
 			bundle.put( GOLD, gold );
 			bundle.put( ENERGY, energy );
@@ -731,6 +770,9 @@ public class Dungeon {
 		customSeedText = bundle.getString( CUSTOM_SEED );
 		daily = bundle.getBoolean( DAILY );
 		dailyReplay = bundle.getBoolean( DAILY_REPLAY );
+		cycleTurn = bundle.contains( CYCLE_TURN ) ? bundle.getInt( CYCLE_TURN ) : WorldTime.START_TURN;
+		CampWeather.restore( bundle );
+		CampUpgrades.restore( bundle );
 
 		Actor.clear();
 		Actor.restoreNextID( bundle );
@@ -1051,7 +1093,7 @@ public class Dungeon {
 
 		if (chars) {
 			for (Char c : Actor.chars()) {
-				if (vis[c.pos]) {
+				if (c.pos >= 0 && c.pos < vis.length && vis[c.pos]) {
 					passable[c.pos] = false;
 				}
 			}

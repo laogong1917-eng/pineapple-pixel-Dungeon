@@ -65,6 +65,59 @@ public class Assets {
 		public static final String CITY_QUEST       = "environment/custom_tiles/city_quest.png";
 		public static final String CITY_BOSS        = "environment/custom_tiles/city_boss.png";
 		public static final String HALLS_SP         = "environment/custom_tiles/halls_special.png";
+		public static final String CAMP_SCENE       = "environment/camp/camp_scene.png";
+		public static final String CAMP_GROUND      = "environment/camp/camp_ground.png";
+		public static final String CAMP_TREES_0     = "environment/camp/camp_trees_0.png";
+		public static final String CAMP_TREES_1     = "environment/camp/camp_trees_1.png";
+		public static final String CAMP_TREES_2     = "environment/camp/camp_trees_2.png";
+		public static final String CAMP_TREES_3     = "environment/camp/camp_trees_3.png";
+		public static final String CAMP_TREES_4     = "environment/camp/camp_trees_4.png";
+		public static final String CAMP_TREES_5     = "environment/camp/camp_trees_5.png";
+		public static final String CAMP_TREES_6     = "environment/camp/camp_trees_6.png";
+		public static final String CAMP_TREES_7     = "environment/camp/camp_trees_7.png";
+		public static final String CAMP_TREES_8     = "environment/camp/camp_trees_8.png";
+		public static final String CAMP_TREES_9     = "environment/camp/camp_trees_9.png";
+		public static final String CAMP_TREES_10    = "environment/camp/camp_trees_10.png";
+		public static final String CAMP_TREES_11    = "environment/camp/camp_trees_11.png";
+		public static final String CAMP_FIRE        = "environment/camp/fx/campfire.png";
+		public static final String CAMP_GLOW        = "environment/camp/fx/glow.png";
+		public static final String SURFACE_TILES    = "environment/camp/surface_tiles.png";
+		public static final String CAMP_FIREFLY     = "environment/camp/fx/firefly.png";
+		public static final String CAMP_VIGNETTE    = "environment/camp/fx/vignette.png";
+		public static final String CAMP_MOTE        = "environment/camp/fx/mote.png";
+		public static final String CAMP_FISH        = "environment/camp/fx/fish_shadow.png";
+		public static final String WORLD_FOG         = "environment/camp/fx/world_fog.png";
+		public static final String CHUNK_TILES      = "environment/camp/chunk_tiles.png";
+		public static final String LAKE_WATER_0    = "environment/camp/fx/lake_water_0.png";
+		public static final String LAKE_WATER_1    = "environment/camp/fx/lake_water_1.png";
+		public static final String LAKE_WATER_2    = "environment/camp/fx/lake_water_2.png";
+		public static final String LAKE_WATER_3    = "environment/camp/fx/lake_water_3.png";
+		public static final String LAKE_WATER_4    = "environment/camp/fx/lake_water_4.png";
+		public static final String LAKE_WATER_5    = "environment/camp/fx/lake_water_5.png";
+		public static final String LAKE_WATER_6    = "environment/camp/fx/lake_water_6.png";
+		public static final String LAKE_WATER_7    = "environment/camp/fx/lake_water_7.png";
+		public static final String LAKE_ICE        = "environment/camp/fx/lake_ice.png";
+		public static final String LAKE_WATER_ANIM = "environment/camp/fx/lake_water_anim.png";
+		public static final String LAKE_ELONA_ANIM = "environment/camp/fx/lake_elona_anim.png";
+		public static final String LAKE_WA_ANIM    = "environment/camp/fx/lake_wa_anim.png";
+		public static final String CAMP_WATER_TILES = "environment/camp/fx/wa_water_16.png";
+		public static final String CAMP_WATER_CELLS = "environment/camp/fx/wa_water_cells.png";
+		public static final String CAMP_WORLD_TILES = "environment/camp/tiles_overworld.png";
+		public static final String CAMP_LAKE_SMOOTH = "environment/camp/lake_smooth.png";
+		public static final String CAMP_LAKE_MASK   = "environment/camp/lake_mask.png";
+		public static final String WATER_NORMAL     = "environment/camp/fx/water_normal.png";
+		public static final String CAMP_RIPPLES     = "environment/camp/fx/ripples.png";
+		public static final String CAMP_RIPPLE      = "environment/camp/fx/ripple_custom.png";
+		public static final String CAMP_FREEZE_FX   = "environment/camp/fx/freeze.png";
+		public static final String CAMP_BIRD        = "environment/camp/fx/bird.png";
+		public static final String CAMP_BUTTERFLY   = "environment/camp/fx/butterfly.png";
+		public static final String CAMP_BEDROLL     = "environment/camp/bedroll.png";
+		public static final String CAMP_HORSE       = "environment/camp/horse.png";
+		public static final String CAMP_WELL        = "environment/camp/well.png";
+		public static final String CAMP_GARDEN      = "environment/camp/garden.png";
+		public static final String CAMP_GARDEN_SIGN = "environment/camp/garden_sign.png";
+		public static final String CAMP_WATCHTOWER  = "environment/camp/watchtower.png";
+		public static final String CAMP_BOARD       = "environment/camp/board.png";
 	}
 	
 	//TODO include other font assets here? Some are platform specific though...
@@ -156,6 +209,15 @@ public class Assets {
 		public static final String HALLS_BOSS_FINALE    = "music/halls_boss_finale.ogg";
 	}
 
+	public static class Ambient {
+		public static final String BIRDS       = "sounds/camp/amb_bird_1.mp3";
+		public static final String CRICKETS    = "sounds/camp/amb_cricket_1.mp3";
+		public static final String RAIN_LIGHT  = "sounds/camp/amb_rain_light_1.mp3";
+		public static final String RAIN_HEAVY  = "sounds/camp/amb_rain_heavy_1.mp3";
+		public static final String WIND        = "sounds/camp/amb_wind_1.mp3";
+		public static final String CRACKLE     = "sounds/camp/amb_crackle.mp3";
+		public static final String THUNDER     = "sounds/camp/amb_thunder_far_1.mp3";
+	}
 	public static class Sounds {
 		public static final String CLICK    = "sounds/click.mp3";
 		public static final String BADGE    = "sounds/badge.mp3";

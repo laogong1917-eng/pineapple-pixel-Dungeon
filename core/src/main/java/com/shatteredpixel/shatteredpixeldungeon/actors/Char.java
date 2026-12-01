@@ -175,6 +175,23 @@ public abstract class Char extends Actor {
 	protected float baseSpeed	= 1;
 	protected PathFinder.Path path;
 
+	/**
+	 * Relabels this char's cell by a window shift, path included.
+	 * Used by the sliding-window open world: the level origin moves, every
+	 * character's local coordinate moves with it, and any path in flight
+	 * must name the same world cells after the relabel.
+	 */
+	public void shiftWorldCell( int shift ){
+		pos += shift;
+		if (path != null){
+			PathFinder.Path np = new PathFinder.Path();
+			for (int c : path){
+				np.add( c + shift );
+			}
+			path = np;
+		}
+	}
+
 	public int paralysed	    = 0;
 	public boolean rooted		= false;
 	public boolean flying		= false;

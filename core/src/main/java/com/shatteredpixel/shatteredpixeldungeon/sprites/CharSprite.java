@@ -215,6 +215,21 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	public void idle() {
 		play(idle);
 	}
+
+	/**
+	 * Slides this sprite by a pixel delta, and its walking tween with it.
+	 * A sliding-window level rebases by relabelling every cell; the sprite
+	 * and its in-flight motion must move by the same delta so the walk
+	 * carries straight across the seam.
+	 */
+	public void shiftWorld( float sx, float sy ){
+		x += sx;
+		y += sy;
+		if (motion != null && motion.elapsed >= 0){
+			motion.start.offset( sx, sy );
+			motion.end.offset( sx, sy );
+		}
+	}
 	
 	public void move( int from, int to ) {
 		turnTo( from , to );

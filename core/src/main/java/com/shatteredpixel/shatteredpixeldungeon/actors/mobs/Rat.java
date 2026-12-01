@@ -41,6 +41,9 @@ public class Rat extends Mob {
 
 	@Override
 	protected boolean act() {
+		if (pos < 0 || pos >= Dungeon.level.length()) {
+			pos = (Dungeon.level.height() / 2) * Dungeon.level.width() + Dungeon.level.width() / 2;
+		}
 		if (alignment != Alignment.ALLY
 				&& Dungeon.level.heroFOV[pos]
 				&& Dungeon.hero.armorAbility instanceof Ratmogrify){

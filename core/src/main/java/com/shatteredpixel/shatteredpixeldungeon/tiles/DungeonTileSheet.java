@@ -175,8 +175,32 @@ public class DungeonTileSheet {
 		return result;
 	}
 
+	// WA overworld shore atlas: tiles_overworld rows 19+, same table as WA.
+	public static final int WATER_SHORE = xy(1, 19);
+	private static final int[] SHORE_OFFSET = new int[16];
+	static {
+		int total = 0;
+		for (int m = 0; m < 16; m++) {
+			SHORE_OFFSET[m] = total;
+			total += 1 << (2 * Integer.bitCount(m));
+		}
+	}
+	public static int shoreGround(int t) {
+		return t == Terrain.EMPTY_SP ? 2 : 0;
+	}
+	public static int overworldShore(int mask, int top, int right, int bottom, int left) {
+		if (mask == 0) return WATER;
+		int[] grounds = { top, right, bottom, left };
+		int combo = 0, digit = 1;
+		for (int i = 0; i < 4; i++) {
+			if ((mask & (1 << i)) == 0) continue;
+			combo += grounds[i] * digit;
+			digit *= 4;
+		}
+		return WATER_SHORE + SHORE_OFFSET[mask] + combo;
+	}
 	public static boolean floorTile(int tile){
-		return tile == Terrain.WATER || directVisuals.get(tile, CHASM) < CHASM;
+		return tile == Terrain.WATER || tile == Terrain.DEEP_WATER || directVisuals.get(tile, CHASM) < CHASM;
 	}
 
 

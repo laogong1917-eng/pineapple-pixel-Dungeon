@@ -26,6 +26,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
+import com.shatteredpixel.shatteredpixeldungeon.camp.Expedition;
+import com.shatteredpixel.shatteredpixeldungeon.camp.WorldTime;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -844,6 +846,9 @@ public class Hero extends Char {
 	@Override
 	public boolean act() {
 		
+		//汉字地牢营地：每次英雄行动推进世界时间与天气
+		WorldTime.onHeroTurn();
+
 		//calls to dungeon.observe will also update hero's local FOV.
 		fieldOfView = Dungeon.level.heroFOV;
 
@@ -938,6 +943,11 @@ public class Hero extends Char {
 			}
 		}
 		
+		//开放世界：每次行动后检查窗口边缘，整窗平移并同步画面
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).afterHeroAction();
+		}
+
 		return actResult;
 	}
 	
@@ -2184,6 +2194,14 @@ public class Hero extends Char {
 		
 		curAction = null;
 
+		//汉字地牢：营地里不会真正死亡，倒下了也只是被同伴扶起来
+		if (Expedition.inCamp()) {
+			HP = Math.max(1, HT / 4);
+			Buff.prolong(this, Invulnerability.class, 20f);
+			GLog.w("你在营地里倒下了，同伴把你扶了起来。先吃点东西吧。");
+			return;
+		}
+
 		Ankh ankh = null;
 
 		//look for ankhs in player inventory, prioritize ones which are blessed.
@@ -2242,6 +2260,12 @@ public class Hero extends Char {
 				}
 
 			}
+			return;
+		}
+
+		//汉字地牢：出击中倒下不再直接结算死亡，而是被同伴拖回营地
+		if (Expedition.inRaid()) {
+			Expedition.rescue( cause );
 			return;
 		}
 		

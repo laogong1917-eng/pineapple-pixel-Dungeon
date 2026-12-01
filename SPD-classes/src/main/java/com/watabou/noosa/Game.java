@@ -86,6 +86,7 @@ public class Game implements ApplicationListener {
 	@Override
 	public void create() {
 		density = Gdx.graphics.getDensity();
+		renderThread = Thread.currentThread();
 		if (density == Float.POSITIVE_INFINITY){
 			density = 100f / 160f; //assume 100PPI if density can't be found
 		} else if (DeviceCompat.isDesktop()) {
@@ -309,6 +310,13 @@ public class Game implements ApplicationListener {
 				c.call();
 			}
 		});
+	}
+
+	private static Thread renderThread;
+
+	/** True when the calling thread is the render/GL thread. */
+	public static boolean onRenderThread(){
+		return renderThread == Thread.currentThread();
 	}
 	
 	public static void vibrate( int milliseconds ) {

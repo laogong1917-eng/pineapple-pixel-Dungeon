@@ -380,7 +380,7 @@ public abstract class Mob extends Char {
 				return enemy;
 			}
 			for (Char ch : Actor.chars()) {
-				if (ch != this && fieldOfView[ch.pos] &&
+				if (ch != this && ch.pos >= 0 && ch.pos < fieldOfView.length && fieldOfView[ch.pos] &&
 						ch.buff(StoneOfAggression.Aggression.class) != null) {
 					state = HUNTING;
 					return ch;

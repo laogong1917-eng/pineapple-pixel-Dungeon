@@ -164,7 +164,7 @@ public class InterlevelScene extends PixelScene {
 		}
 
 		//flush the texture cache whenever moving between regions, helps reduce memory load
-		int region = (int)Math.ceil(loadingDepth / 5f);
+		int region = loadingDepth <= 0 ? 0 : (int)Math.ceil(loadingDepth / 5f);
 		if (region != lastRegion){
 			TextureCache.clear();
 			TitleBackground.reset();
@@ -176,6 +176,14 @@ public class InterlevelScene extends PixelScene {
 		//for portrait users, each run the splashes change what details they focus on
 		Random.pushGenerator(seed+lastRegion);
 			switch (lastRegion){
+				case 0:
+					//营地：借用废墟城区的过场图
+					loadingAsset = Assets.Splashes.CITY;
+					switch (Random.Int(2)){
+						case 0: loadingCenter = 275; break;
+						case 1: loadingCenter = 485; break;
+					}
+					break;
 				case 1:
 					loadingAsset = Assets.Splashes.SEWERS;
 					switch (Random.Int(2)){
@@ -276,7 +284,7 @@ public class InterlevelScene extends PixelScene {
 		align(loadingText);
 		add(loadingText);
 
-		if (mode == Mode.DESCEND && lastRegion <= 5 && !DeviceCompat.isDebug()){
+		if (mode == Mode.DESCEND && lastRegion > 0 && lastRegion <= 5 && !DeviceCompat.isDebug()){
 			if (Dungeon.hero == null || (loadingDepth > Statistics.deepestFloor && loadingDepth % 5 == 1)){
 					storyMessage = PixelScene.renderTextBlock(Document.INTROS.pageBody(region), 6);
 					storyMessage.maxWidth( PixelScene.landscape() ? 180 : 125);

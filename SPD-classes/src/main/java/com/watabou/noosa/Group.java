@@ -95,13 +95,17 @@ public class Group extends Gizmo {
 	public synchronized int indexOf( Gizmo g ) {
 		return members.indexOf( g );
 	}
+
+	/** Read-only view of the children, for streaming worlds that slide every visual at once. */
+	public synchronized java.util.ArrayList<Gizmo> members() {
+		return members;
+	}
 	
 	public synchronized Gizmo add( Gizmo g ) {
 		
 		if (g.parent == this) {
 			return g;
-		}
-		
+		}		
 		if (g.parent != null) {
 			g.parent.remove( g );
 		}

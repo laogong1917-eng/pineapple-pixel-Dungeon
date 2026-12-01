@@ -125,10 +125,12 @@ public class WallOcclusionTilemap extends DungeonTilemap {
 	}
 
 	private boolean wall(int cell) {
+		if (cell < 0 || cell >= map.length) return false;
 		return DungeonTileSheet.wallStitcheable(map[cell]);
 	}
 
 	private boolean door(int cell) {
+		if (cell < 0 || cell >= map.length) return false;
 		return DungeonTileSheet.doorTile(map[cell]);
 	}
 }

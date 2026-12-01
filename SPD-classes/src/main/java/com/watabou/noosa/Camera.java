@@ -238,6 +238,20 @@ public class Camera extends Gizmo {
 		panIntensity = 0f;
 	}
 
+	/**
+	 * Moves the camera by a pixel delta between frames, matrix included.
+	 * Used by a sliding-window world: the map, every sprite and the camera
+	 * all shift by the same delta in one frame, so the frame after the
+	 * relabel renders identically to the frame before.
+	 */
+	public synchronized void shiftInstant( float dx, float dy ){
+		scroll.offset( dx, dy );
+		if (followTarget == null && panIntensity > 0f) {
+			panTarget.offset( dx, dy );
+		}
+		updateMatrix();
+	}
+
 	public synchronized void setCenterOffset( float x, float y ){
 		scroll.x    += x - centerOffset.x;
 		scroll.y    += y - centerOffset.y;

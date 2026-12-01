@@ -40,6 +40,9 @@ public class NoosaScript extends Script {
 	public Uniform uTex;
 	public Uniform uColorM;
 	public Uniform uColorA;
+	public Uniform uWater;
+	public Uniform uTime;
+	public Uniform uNormalTex;
 	public Attribute aXY;
 	public Attribute aUV;
 	
@@ -55,6 +58,9 @@ public class NoosaScript extends Script {
 		uTex	= uniform( "uTex" );
 		uColorM	= uniform( "uColorM" );
 		uColorA	= uniform( "uColorA" );
+		uWater	= uniform( "uWater" );
+		uTime	= uniform( "uTime" );
+		uNormalTex	= uniform( "uNormalTex" );
 		aXY		= attribute( "aXYZW" );
 		aUV		= attribute( "aUV" );
 
@@ -228,7 +234,26 @@ public class NoosaScript extends Script {
 		"uniform sampler2D uTex;\n" +
 		"uniform vec4 uColorM;\n" +
 		"uniform vec4 uColorA;\n" +
+		"uniform float uWater;\n" +
+		"uniform float uTime;\n" +
+		"uniform sampler2D uNormalTex;\n" +
 		"void main() {\n" +
-		"  gl_FragColor = texture2D( uTex, vUV ) * uColorM + uColorA;\n" +
+		"  if (uWater > 0.5) {\n" +
+		"    vec2 p = vUV * 1.6;\n" +
+		"    vec2 warpA = texture2D(uNormalTex, p*0.31 + vec2(uTime*0.055, uTime*0.038)).xy;\n" +
+		"    vec2 warpB = texture2D(uNormalTex, p*0.47 - vec2(uTime*0.042, uTime*0.061)).xy;\n" +
+		"    vec3 n1 = texture2D(uNormalTex, p*0.78 + warpA*0.16 + vec2(uTime*0.030, -uTime*0.022)).rgb*2.0-1.0;\n" +
+		"    vec3 n2 = texture2D(uNormalTex, p*1.21 + warpB*0.11 - vec2(uTime*0.008, uTime*0.005)).rgb*2.0-1.0;\n" +
+		"    vec3 n = normalize(n1*0.72 + n2*0.48);\n" +
+		"    vec2 off = n.xy * 0.013;\n" +
+		"    vec4 water = texture2D(uTex, vUV + off);\n" +
+		"    float fres = pow(1.0 - clamp(n.y*0.5+0.5, 0.0, 1.0), 2.0);\n" +
+		"    vec3 refl = mix(vec3(0.12,0.20,0.18), vec3(0.24,0.34,0.31), clamp(n.y*0.6+0.4, 0.0, 1.0));\n" +
+		"    vec3 col = mix(water.rgb, refl, 0.13 + fres*0.17);\n" +
+		"    col *= vec3(0.95, 1.02, 0.98);\n" +
+		"    gl_FragColor = vec4(col, water.a) * uColorM + uColorA;\n" +
+		"  } else {\n" +
+		"    gl_FragColor = texture2D( uTex, vUV ) * uColorM + uColorA;\n" +
+		"  }\n" +
 		"}\n";
 }

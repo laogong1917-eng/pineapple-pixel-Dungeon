@@ -368,6 +368,8 @@ public abstract class Char extends Actor {
 	protected static final String TAG_HT    = "HT";
 	protected static final String TAG_SHLD  = "SHLD";
 	protected static final String BUFFS	    = "buffs";
+	protected static final String WORLD_X   = "worldX";
+	protected static final String WORLD_Y   = "worldY";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -379,6 +381,8 @@ public abstract class Char extends Actor {
 		bundle.put( TAG_HP, HP );
 		bundle.put( TAG_HT, HT );
 		bundle.put( BUFFS, buffs );
+		bundle.put( WORLD_X, worldX() );
+		bundle.put( WORLD_Y, worldY() );
 	}
 	
 	@Override
@@ -388,6 +392,12 @@ public abstract class Char extends Actor {
 		
 		pos = bundle.getInt( POS );
 		previousPos = bundle.getInt( PREV_POS );
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel
+				&& bundle.contains(WORLD_X) && bundle.contains(WORLD_Y)) {
+			int wx = bundle.getInt(WORLD_X), wy = bundle.getInt(WORLD_Y);
+			int local = ((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).localOf(wx, wy);
+			if (local >= 0) pos = local;
+		}
 		HP = bundle.getInt( TAG_HP );
 		HT = bundle.getInt( TAG_HT );
 		

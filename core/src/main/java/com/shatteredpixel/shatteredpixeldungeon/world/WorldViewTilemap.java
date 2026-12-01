@@ -15,13 +15,15 @@ public class WorldViewTilemap extends Tilemap {
 	public static final int VIEW_W = 64, VIEW_H = 48;
 
 	private final WorldGenerator gen;
+	private final long seed;
 	private final int[] data = new int[VIEW_W * VIEW_H];
 
 	private int lastWorldX = Integer.MIN_VALUE, lastWorldY = Integer.MIN_VALUE;
 
 	public WorldViewTilemap(long seed) {
-		super(Assets.Environment.CHUNK_TILES,
-				new TextureFilm(Assets.Environment.CHUNK_TILES, 16, 16));
+		super(Assets.Environment.WORLD_TILES,
+				new TextureFilm(Assets.Environment.WORLD_TILES, 16, 16));
+		this.seed = seed;
 		gen = new WorldGenerator(seed);
 		map(data, VIEW_W);
 	}
@@ -54,23 +56,32 @@ public class WorldViewTilemap extends Tilemap {
 	}
 
 	private int visualOf(int t, int wx, int wy) {
+		long h = WorldNoise.mix(seed ^ 0x5EED5EEDL
+				^ (wx * 0x9E3779B97F4A7C15L) ^ (wy * 0xC2B2AE3D27D4EB4FL));
 		switch (t) {
 			case Terrain.WATER:
+				return 7;
 			case Terrain.DEEP_WATER:
-				return 1;
+				return 8;
 			case Terrain.WALL:
 			case Terrain.WALL_DECO:
 			case Terrain.CHASM:
-				return 3;
+				return 9;
 			case Terrain.EMPTY:
-			case Terrain.EMPTY_SP:
 			case Terrain.EMPTY_DECO:
-				return 2;
+				return (h & 1) == 0 ? 5 : 6;
+			case Terrain.EMPTY_SP:
+				return 4;
 			case Terrain.GRASS:
 			case Terrain.HIGH_GRASS:
 			case Terrain.FURROWED_GRASS:
-				int d = gen.decorAt(wx, wy);
-				return d >= 0 ? d : 0;
+				int r = (int) ((h >>> 8) & 0xFF);
+				if (r < 8) return (h & 1) == 0 ? 10 : 11;    // 树
+				if (r < 13) return 12;                       // 灌木
+				if (r < 16) return 13;                       // 石头
+				if (r < 21) return 14;                       // 高草
+				if (r < 26) return (h & 1) == 0 ? 3 : 15;    // 花
+				return (int) Math.floorMod(h, 3);            // 草地三种底色
 			default:
 				return 0;
 		}

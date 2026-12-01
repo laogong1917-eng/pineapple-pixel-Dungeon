@@ -35,13 +35,16 @@ public final class WorldGenerator {
 		elev += noise.fbm01(S_ELEV ^ 0x51ED270BL, wx2 / 38f, wy2 / 38f, 3) * 0.08f;
 
 		if (elev < SEA) return Terrain.WATER;
-		if (elev < SEA + 0.025f) return Terrain.EMPTY_SP;
+		//沙滩收窄：只在海平面以上一点点，避免大片纯沙地
+		if (elev < SEA + 0.012f) return Terrain.EMPTY_SP;
 
 		float moist = noise.fbm01(S_MOIST, wx2 / 120f, wy2 / 120f, 4);
 		float temp = noise.fbm01(S_TEMP, wx2 / 260f, wy2 / 260f, 3);
 
 		long h = WorldNoise.mix(seed ^ S_DETAIL ^ (wx * 0x9E3779B97F4A7C15L) ^ (wy * 0xC2B2AE3D27D4EB4FL));
 		if (elev > 0.72f && (h & 7) < 3) return Terrain.WALL;
+		//干燥、温暖的地方露出土地，打断整片绿色
+		if (moist < 0.40f && temp > 0.48f && (h & 7) == 0) return Terrain.EMPTY;
 		if (moist > 0.62f && temp > 0.35f && (h & 3) == 0) return Terrain.HIGH_GRASS;
 		return Terrain.GRASS;
 	}

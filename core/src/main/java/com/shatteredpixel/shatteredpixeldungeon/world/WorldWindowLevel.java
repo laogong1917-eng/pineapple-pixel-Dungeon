@@ -257,7 +257,6 @@ public class WorldWindowLevel extends Level {
 		int dx = hx < MARGIN ? -SHIFT : hx >= W - MARGIN ? SHIFT : 0;
 		int dy = hy < MARGIN ? -SHIFT : hy >= H - MARGIN ? SHIFT : 0;
 		if (dx == 0 && dy == 0) {
-			Dungeon.observe();
 			return;
 		}
 

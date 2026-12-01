@@ -1493,11 +1493,6 @@ public class GameScene extends PixelScene {
 				slowWorldRebase(level);
 			}
 		});
-		try {
-			fastDone.await(80, java.util.concurrent.TimeUnit.MILLISECONDS);
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		}
 	}
 
 	private static void fastWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,

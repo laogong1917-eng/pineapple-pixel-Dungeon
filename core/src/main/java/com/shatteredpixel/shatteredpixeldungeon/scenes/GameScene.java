@@ -955,6 +955,11 @@ public class GameScene extends PixelScene {
 		//开放世界：地形跟着相机实时取景，视野外的格子不维护
 		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
 			//世界模式锁死相机：禁止拖边看未渲染地形，圆形视野始终以玩家为中心
+			int cw = Math.round(Game.width / Camera.main.zoom);
+			int ch = Math.round(Game.height / Camera.main.zoom);
+			if (Math.abs(Camera.main.width - cw) > 1 || Math.abs(Camera.main.height - ch) > 1) {
+				Camera.main.resize(cw, ch);
+			}
 			Camera.main.edgeScroll.set(0);
 			Camera.main.setFollowDeadzone(0);
 		}

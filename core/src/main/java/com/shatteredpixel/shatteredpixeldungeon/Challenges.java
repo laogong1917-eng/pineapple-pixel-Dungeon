@@ -37,9 +37,10 @@ public class Challenges {
 	public static final int CHAMPION_ENEMIES	= 128;
 	public static final int STRONGER_BOSSES 	= 256;
 	public static final int HANZI_SYNTH			= 512;
+	public static final int OPEN_WORLD			= 1024;
 
-	public static final int MAX_VALUE           = 1023;
-	public static final int MAX_CHALS           = 10;
+	public static final int MAX_VALUE           = 2047;
+	public static final int MAX_CHALS           = 11;
 
 	public static final String[] NAME_IDS = {
 			"champion_enemies",

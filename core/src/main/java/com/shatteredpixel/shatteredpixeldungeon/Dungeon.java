@@ -315,7 +315,7 @@ public class Dungeon {
 		Actor.clear();
 		
 		Level level;
-		if (com.shatteredpixel.shatteredpixeldungeon.world.WorldMode.enabled) {
+		if (isChallenged(Challenges.OPEN_WORLD)) {
 			level = new com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel(seed);
 			level.create();
 			return level;

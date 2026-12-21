@@ -23,6 +23,20 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.Elixir;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -97,7 +111,78 @@ public class TransmutationTable extends Item {
 	}
 
 	public int costOf( Item prototype ){
-		return prototype == null ? 0 : Math.max(0, prototype.value());
+		return emcValue(prototype);
+	}
+
+	/**
+	 * EMC of one item. Rarer categories and higher tiers/upgrade levels are worth more.
+	 */
+	public static int emcValue( Item item ){
+		if (item == null || item instanceof TransmutationTable) return 0;
+
+		String simple = item.getClass().getSimpleName();
+		switch (simple){
+			case "ScrollOfUpgrade":
+			case "PotionOfStrength":
+				return 50000;
+			case "ScrollOfTransmutation":
+			case "ScrollOfEnchantment":
+			case "ScrollOfMetamorphosis":
+			case "ScrollOfReforging":
+			case "PotionOfMastery":
+			case "PotionOfExperience":
+			case "PotionOfDivineInspiration":
+			case "ArcaneResin":
+			case "LiquidMetal":
+			case "TerrariaTestKit":
+			case "TerrariaTierOneChest":
+				return 10000;
+		}
+
+		int lvl = Math.max(0, item.level());
+		int base;
+		if (item instanceof Artifact){
+			base = 25000 + lvl * 2500;
+		} else if (item instanceof Trinket){
+			base = 12000 + lvl * 1000;
+		} else if (item instanceof Ring){
+			base = 6000 + lvl * 1000;
+		} else if (item instanceof Wand){
+			base = 5000 + lvl * 1000;
+		} else if (item instanceof MeleeWeapon){
+			MeleeWeapon weapon = (MeleeWeapon)item;
+			base = 2000 + weapon.tier * weapon.tier * 800 + lvl * lvl * 400;
+			if (weapon.hasGoodEnchant()) base = Math.round(base * 1.5f);
+			if (weapon.prefix != null) base = Math.round(base * weapon.prefix.value);
+		} else if (item instanceof MissileWeapon){
+			MissileWeapon weapon = (MissileWeapon)item;
+			base = 600 + weapon.tier * weapon.tier * 250 + lvl * lvl * 200;
+		} else if (item instanceof Armor){
+			Armor armor = (Armor)item;
+			base = 2000 + armor.tier * armor.tier * 800 + lvl * lvl * 400;
+			if (armor.hasGoodGlyph()) base = Math.round(base * 1.5f);
+		} else if (item instanceof ExoticPotion){
+			base = 2000;
+		} else if (item instanceof Elixir){
+			base = 3000;
+		} else if (item instanceof Brew){
+			base = 2000;
+		} else if (item instanceof Potion){
+			base = 500;
+		} else if (item instanceof ExoticScroll){
+			base = 2000;
+		} else if (item instanceof Scroll){
+			base = 500;
+		} else if (item instanceof Food){
+			base = 100;
+		} else {
+			int unit = Math.max(1, item.value() / Math.max(1, item.quantity()));
+			base = Math.max(100, unit * 2);
+		}
+
+		if (item.unique) base *= 2;
+		if (item.cursed && item.cursedKnown) base = Math.max(1, base / 2);
+		return Math.max(1, base);
 	}
 
 	/**
@@ -106,7 +191,7 @@ public class TransmutationTable extends Item {
 	 */
 	public boolean absorb( Item item, Hero hero ){
 		if (item == null || hero == null || item instanceof TransmutationTable) return false;
-		int value = item.value();
+		int value = emcValue(item) * Math.max(1, item.quantity());
 		if (value <= 0) return false;
 		if (emc >= MAX_EMC) return false;
 
@@ -125,7 +210,7 @@ public class TransmutationTable extends Item {
 	}
 
 	private void learn( Item prototype ){
-		if (prototype == null || prototype.value() <= 0) return;
+		if (prototype == null || emcValue(prototype) <= 0) return;
 		String key = learnedKey(prototype);
 		for (Item known : learned){
 			if (key.equals(learnedKey(known))) return;

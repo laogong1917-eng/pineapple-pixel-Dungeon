@@ -25,25 +25,41 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingListPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingGridPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.ColorBlock;
 
 import java.util.ArrayList;
 
+/**
+ * ProjectE-inspired transmutation table UI: an input slot, an output slot,
+ * an EMC bar, a grid of unlocked items, and the hero's backpack grid.
+ */
 public class WndTransmutationTable extends Window {
 
-	private static final int WIDTH = 120;
-	private static final int HEIGHT = 180;
+	private static final int WIDTH = 176;
+	private static final int HEIGHT = 232;
+	private static final int LEARNED_GRID_Y = 84;
+	private static final int LEARNED_GRID_H = 64;
+	private static final int INVENTORY_GRID_Y = 164;
+	private static final int INVENTORY_GRID_H = 64;
 
 	private final TransmutationTable table;
 	private RenderedTextBlock emcText;
-	private ScrollingListPane list;
+	private RenderedTextBlock selectedText;
+	private ColorBlock emcBar;
+	private IconButton burnButton;
+	private IconButton outputButton;
+	private ScrollingGridPane learnedGrid;
+	private ScrollingGridPane inventoryGrid;
+	private Item selected;
 
 	public WndTransmutationTable( TransmutationTable table ){
 		super();
@@ -55,40 +71,111 @@ public class WndTransmutationTable extends Window {
 		add(title);
 
 		emcText = PixelScene.renderTextBlock(6);
-		emcText.maxWidth(WIDTH - 4);
+		emcText.maxWidth(WIDTH - 8);
 		add(emcText);
 
-		RedButton convert = new RedButton(Messages.get(TransmutationTable.class, "insert"), 6) {
+		ColorBlock emcBarBg = new ColorBlock(WIDTH - 8, 4, 0xFF2B1D3E);
+		emcBarBg.x = 4; emcBarBg.y = 34;
+		add(emcBarBg);
+
+		emcBar = new ColorBlock(WIDTH - 8, 4, 0xFF9C6BFF);
+		emcBar.x = 4; emcBar.y = 34;
+		add(emcBar);
+
+		ColorBlock burnBg = new ColorBlock(22, 22, 0xFF2B1D3E);
+		burnBg.x = 4; burnBg.y = 40;
+		add(burnBg);
+
+		ColorBlock outputBg = new ColorBlock(22, 22, 0xFF2B1D3E);
+		outputBg.x = WIDTH - 26; outputBg.y = 40;
+		add(outputBg);
+
+		burnButton = new IconButton(Icons.get(Icons.ENTER)) {
 			@Override
 			protected void onClick(){
 				chooseItem();
 			}
 		};
-		convert.setRect(0, 40, WIDTH, 16);
-		add(convert);
+		burnButton.setRect(6, 42, 18, 18);
+		add(burnButton);
 
-		list = new ScrollingListPane();
-		add(list);
-		list.setRect(0, 60, WIDTH, HEIGHT - 64);
+		outputButton = new IconButton(Icons.get(Icons.ARROW)) {
+			@Override
+			protected void onClick(){
+				takeSelected();
+			}
+		};
+		outputButton.setRect(WIDTH - 24, 42, 18, 18);
+		add(outputButton);
+
+		RenderedTextBlock burnLabel = PixelScene.renderTextBlock(Messages.get(TransmutationTable.class, "burn_label"), 6);
+		burnLabel.maxWidth(30);
+		burnLabel.setPos(2, 63);
+		add(burnLabel);
+
+		RenderedTextBlock outputLabel = PixelScene.renderTextBlock(Messages.get(TransmutationTable.class, "output_label"), 6);
+		outputLabel.maxWidth(30);
+		outputLabel.setPos(WIDTH - 28, 63);
+		add(outputLabel);
+
+		selectedText = PixelScene.renderTextBlock(6);
+		selectedText.maxWidth(WIDTH - 68);
+		add(selectedText);
+
+		learnedGrid = new ScrollingGridPane();
+		add(learnedGrid);
+		learnedGrid.setRect(2, LEARNED_GRID_Y, WIDTH - 4, LEARNED_GRID_H);
+
+		RenderedTextBlock inventoryHeader = PixelScene.renderTextBlock(Messages.get(TransmutationTable.class, "inventory_header"), 6);
+		inventoryHeader.maxWidth(WIDTH - 8);
+		inventoryHeader.setPos(4, 152);
+		add(inventoryHeader);
+
+		inventoryGrid = new ScrollingGridPane();
+		add(inventoryGrid);
+		inventoryGrid.setRect(2, INVENTORY_GRID_Y, WIDTH - 4, INVENTORY_GRID_H);
 
 		refresh();
 	}
 
 	private void refresh(){
-		emcText.text(Messages.get(TransmutationTable.class, "emc",
-				table.emc(), TransmutationTable.MAX_EMC));
-		emcText.setPos(2, 24);
+		emcText.text(Messages.get(TransmutationTable.class, "emc", table.emc(), TransmutationTable.MAX_EMC));
+		emcText.setPos(4, 22);
+		emcBar.size(Math.max(0, (WIDTH - 8) * (table.emc() / (float)TransmutationTable.MAX_EMC)), 4);
 
-		list.clear();
+		if (selected == null){
+			outputButton.icon(Icons.get(Icons.ARROW));
+			outputButton.enable(false);
+			selectedText.text(Messages.get(TransmutationTable.class, "selected_none"));
+			selectedText.setPos(32, 42);
+		} else {
+			outputButton.icon(new ItemSprite(selected));
+			outputButton.enable(true);
+			selectedText.text(Messages.get(TransmutationTable.class, "selected_item",
+					selected.name(), table.costOf(selected)));
+			selectedText.setPos(32, 40);
+		}
+
+		learnedGrid.clear();
 		ArrayList<Item> learned = table.learnedItems();
 		if (learned.isEmpty()){
-			list.addTitle(Messages.get(TransmutationTable.class, "no_learned"));
+			learnedGrid.addHeader(Messages.get(TransmutationTable.class, "no_learned"));
 		} else {
-			list.addTitle(Messages.get(TransmutationTable.class, "learned_header"));
+			learnedGrid.addHeader(Messages.get(TransmutationTable.class, "learned_header", learned.size()));
 			for (Item prototype : learned){
-				list.addItem(new LearnedItem(prototype));
+				learnedGrid.addItem(new LearnedItem(prototype));
 			}
 		}
+		learnedGrid.setRect(2, LEARNED_GRID_Y, WIDTH - 4, LEARNED_GRID_H);
+
+		inventoryGrid.clear();
+		if (Dungeon.hero != null){
+			for (Item item : Dungeon.hero.belongings.backpack.items){
+				if (item instanceof TransmutationTable) continue;
+				inventoryGrid.addItem(new InventoryItem(item));
+			}
+		}
+		inventoryGrid.setRect(2, INVENTORY_GRID_Y, WIDTH - 4, INVENTORY_GRID_H);
 	}
 
 	private void chooseItem(){
@@ -100,7 +187,7 @@ public class WndTransmutationTable extends Window {
 
 			@Override
 			public boolean itemSelectable(Item item){
-				return !(item instanceof TransmutationTable) && item.value() > 0;
+				return !(item instanceof TransmutationTable) && TransmutationTable.emcValue(item) > 0;
 			}
 
 			@Override
@@ -115,24 +202,47 @@ public class WndTransmutationTable extends Window {
 		});
 	}
 
-	private class LearnedItem extends ScrollingListPane.ListItem {
+	private void takeSelected(){
+		if (selected == null) return;
+		if (table.take(selected)){
+			refresh();
+		} else {
+			GLog.w(Messages.get(TransmutationTable.class, "not_enough"));
+		}
+	}
+
+	private class LearnedItem extends ScrollingGridPane.GridItem {
 		private final Item prototype;
 
 		LearnedItem( Item prototype ){
-			super(new ItemSprite(prototype), Messages.get(TransmutationTable.class, "learned_entry",
-					prototype.name(), table.costOf(prototype)));
+			super(new ItemSprite(prototype));
 			this.prototype = prototype;
 		}
 
 		@Override
 		public boolean onClick(float x, float y){
-			if (x < this.x || x >= this.x + width() || y < this.y || y >= this.y + height()){
-				return false;
-			}
-			if (table.take(prototype)){
+			if (!inside(x, y)) return false;
+			selected = prototype;
+			refresh();
+			return true;
+		}
+	}
+
+	private class InventoryItem extends ScrollingGridPane.GridItem {
+		private final Item item;
+
+		InventoryItem( Item item ){
+			super(new ItemSprite(item));
+			this.item = item;
+		}
+
+		@Override
+		public boolean onClick(float x, float y){
+			if (!inside(x, y)) return false;
+			if (table.absorb(item, Dungeon.hero)){
 				refresh();
 			} else {
-				GLog.w(Messages.get(TransmutationTable.class, "not_enough"));
+				GLog.w(Messages.get(TransmutationTable.class, "cannot_convert"));
 			}
 			return true;
 		}

@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
@@ -80,7 +82,13 @@ public class WndInfoItem extends Window {
 		IconTitle titlebar = new IconTitle( heap );
 		titlebar.color( TITLE_COLOR );
 		
-		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( heap.info(), 6 );
+		String info = heap.info();
+		Item item = heap.peek();
+		if (item != null){
+			int emc = TransmutationTable.emcValue(item);
+			if (emc > 0) info += "\n\n" + Messages.get(TransmutationTable.class, "item_emc", emc);
+		}
+		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( info, 6 );
 
 		layoutFields(titlebar, txtInfo);
 	}
@@ -97,7 +105,12 @@ public class WndInfoItem extends Window {
 		IconTitle titlebar = new IconTitle( item );
 		titlebar.color( color );
 		
-		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( item.info(), 6 );
+		String info = item.info();
+		int emc = TransmutationTable.emcValue(item);
+		if (emc > 0){
+			info += "\n\n" + Messages.get(TransmutationTable.class, "item_emc", emc);
+		}
+		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( info, 6 );
 		
 		layoutFields(titlebar, txtInfo);
 	}

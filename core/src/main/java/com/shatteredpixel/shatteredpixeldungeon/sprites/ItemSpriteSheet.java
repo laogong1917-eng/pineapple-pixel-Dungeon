@@ -484,6 +484,7 @@ public class ItemSpriteSheet {
 	public static final int ARTIFACT_TOME       = ARTIFACTS+23;
 	public static final int ARTIFACT_KEY        = ARTIFACTS+24;
 	public static final int ARTIFACT_MAHORAGA  = ARTIFACTS+25;
+	public static final int TRANSMUTATION_TABLE = ARTIFACTS+26;
 	static{
 		assignItemRect(ARTIFACT_CLOAK,      9,  15);
 		assignItemRect(ARTIFACT_ARMBAND,    16, 13);
@@ -511,6 +512,7 @@ public class ItemSpriteSheet {
 		assignItemRect(ARTIFACT_TOME,       14, 16);
 		assignItemRect(ARTIFACT_KEY,        8,  16);
 	assignItemRect(ARTIFACT_MAHORAGA,   14, 14);
+	assignItemRect(TRANSMUTATION_TABLE, 16, 16);
 	}
 
 	private static final int TRINKETS        =                               xy(1, 18);  //32 slots

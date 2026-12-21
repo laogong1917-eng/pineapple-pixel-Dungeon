@@ -55,6 +55,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaTierOneChest;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
+import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
@@ -306,6 +307,7 @@ public class Dungeon {
 		new TerrariaTierOneChest().collect();
 		starterChestGiven = true;
 		if (isChallenged(Challenges.MAHORAGA)) new WheelOfMahoraga().collect();
+		new TransmutationTable().identify().collect();
 	}
 
 	public static boolean isChallenged( int mask ) {

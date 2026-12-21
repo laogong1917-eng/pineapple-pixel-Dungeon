@@ -46,6 +46,7 @@ public class WndTransmutationTable extends Window {
 
 	private static final int WIDTH = 176;
 	private static final int HEIGHT = 232;
+	private static final long DISPLAY_EMC = 1_000_000L;
 	private static final int LEARNED_GRID_Y = 84;
 	private static final int LEARNED_GRID_H = 64;
 	private static final int INVENTORY_GRID_Y = 164;
@@ -139,9 +140,9 @@ public class WndTransmutationTable extends Window {
 	}
 
 	private void refresh(){
-		emcText.text(Messages.get(TransmutationTable.class, "emc", table.emc(), TransmutationTable.MAX_EMC));
+		emcText.text(Messages.get(TransmutationTable.class, "emc", table.emc()));
 		emcText.setPos(4, 22);
-		emcBar.size(Math.max(0, (WIDTH - 8) * (table.emc() / (float)TransmutationTable.MAX_EMC)), 4);
+		emcBar.size(Math.max(0, (WIDTH - 8) * Math.min(1f, table.emc() / (float)DISPLAY_EMC)), 4);
 
 		if (selected == null){
 			outputButton.icon(Icons.get(Icons.ARROW));

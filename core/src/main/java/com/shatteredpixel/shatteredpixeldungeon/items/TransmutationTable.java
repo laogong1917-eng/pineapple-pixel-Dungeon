@@ -56,12 +56,11 @@ import java.util.ArrayList;
 public class TransmutationTable extends Item {
 
 	public static final String AC_OPEN = "OPEN";
-	public static final int MAX_EMC = 1_000_000;
 
 	private static final String EMC = "emc";
 	private static final String LEARNED = "learned";
 
-	private int emc = 0;
+	private long emc = 0;
 	private ArrayList<Item> learned = new ArrayList<>();
 
 	{
@@ -102,7 +101,7 @@ public class TransmutationTable extends Item {
 		return false;
 	}
 
-	public int emc(){
+	public long emc(){
 		return emc;
 	}
 
@@ -191,19 +190,31 @@ public class TransmutationTable extends Item {
 	 */
 	public boolean absorb( Item item, Hero hero ){
 		if (item == null || hero == null || item instanceof TransmutationTable) return false;
-		int value = emcValue(item) * Math.max(1, item.quantity());
-		if (value <= 0) return false;
-		if (emc >= MAX_EMC) return false;
+		int unit = emcValue(item);
+		if (unit <= 0) return false;
+		long value = (long)unit * Math.max(1, item.quantity());
 
 		Item prototype = item.duplicate();
 		if (prototype != null){
 			prototype.quantity(1);
 			prototype.identify();
-			learn(prototype);
 		}
 
-		item.detachAll(hero.belongings.backpack);
-		emc = Math.min(MAX_EMC, emc + value);
+		if (item.isEquipped(hero)){
+			if (!(item instanceof EquipableItem)) return false;
+			// Cursed equipment cannot normally be removed, but can still be fed to the table.
+			boolean wasCursed = item.cursed;
+			item.cursed = false;
+			boolean removed = ((EquipableItem)item).doUnequip(hero, false, false);
+			item.cursed = wasCursed;
+			if (!removed) return false;
+		} else {
+			item.detachAll(hero.belongings.backpack);
+		}
+
+		if (prototype != null) learn(prototype);
+		if (Long.MAX_VALUE - emc < value) emc = Long.MAX_VALUE;
+		else emc += value;
 		updateQuickslot();
 		GLog.p(Messages.get(this, "converted", item.name(), value));
 		return true;
@@ -259,7 +270,7 @@ public class TransmutationTable extends Item {
 	@Override
 	public void restoreFromBundle( Bundle bundle ){
 		super.restoreFromBundle(bundle);
-		emc = bundle.getInt(EMC);
+		emc = bundle.getLong(EMC);
 		learned.clear();
 		for (Bundlable b : bundle.getCollection(LEARNED)){
 			if (b instanceof Item){

@@ -62,6 +62,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
+import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
@@ -326,10 +327,17 @@ public abstract class Level implements Bundlable {
 		createMobs();
 		createItems();
 		applyMahoraga();
+		applyTransmutationTable();
 
 		Random.popGenerator();
 	}
 	
+	private void applyTransmutationTable(){
+		if (Dungeon.hero != null && !TransmutationTable.ownedBy(Dungeon.hero)){
+			new TransmutationTable().identify().collect();
+		}
+	}
+
 	private void applyMahoraga(){
 		if (!Dungeon.isChallenged(Challenges.MAHORAGA)) return;
 		for (Mob mob : mobs){
@@ -499,6 +507,7 @@ public abstract class Level implements Bundlable {
 		buildFlagMaps();
 		cleanWalls();
 		applyMahoraga();
+		applyTransmutationTable();
 
 	}
 	

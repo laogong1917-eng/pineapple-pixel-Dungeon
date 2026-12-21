@@ -5,6 +5,7 @@
 ## 获取
 
 - 新游戏开始时自动向背包发放一个已鉴定的**转换桌**。
+- 旧存档进入下一层/重新读档时会自动补发（若背包中不存在转换桌）。
 - 转换桌是唯一物品，不会因为一次丢失而丢失内部数据（`keptThoughLostInvent`）。
 
 ## 使用方式
@@ -36,6 +37,7 @@
 - `sprites/ItemSpriteSheet.java` / `assets/sprites/items.png`：转换桌图标。
 - `messages/items/items.properties` / `items_zh.properties`：中英文文本。
 - `Dungeon.java`：新游戏开始时发放转换桌。
+- `Level.java`：旧存档或新进入关卡时检查并补发转换桌。
 
 ## 测试
 

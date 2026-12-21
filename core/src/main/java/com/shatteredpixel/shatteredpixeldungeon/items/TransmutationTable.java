@@ -80,6 +80,14 @@ public class TransmutationTable extends Item {
 		}
 	}
 
+	public static boolean ownedBy( Hero hero ){
+		if (hero == null || hero.belongings == null) return false;
+		for (Item item : hero.belongings){
+			if (item instanceof TransmutationTable) return true;
+		}
+		return false;
+	}
+
 	public int emc(){
 		return emc;
 	}

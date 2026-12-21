@@ -72,7 +72,8 @@ public class GamesInProgress {
 	
 	public static int firstEmpty(){
 		for (int i = 1; i <= MAX_SLOTS; i++){
-			if (check(i) == null) return i;
+			//never reuse a slot that still has data, even if it is no longer loadable
+			if (!gameExists(i)) return i;
 		}
 		return -1;
 	}
@@ -113,7 +114,10 @@ public class GamesInProgress {
 				
 				Bundle bundle = FileUtils.bundleFromFile(gameFile(slot));
 
-				if (bundle.getInt( "version" ) < ShatteredPixelDungeon.v3_1_1) {
+				//camp saves (branch 2) are from the removed camp system: hide them
+				if (bundle.getInt( "branch" ) == 2) {
+					info = null;
+				} else if (bundle.getInt( "version" ) < ShatteredPixelDungeon.v3_1_1) {
 					info = null;
 				} else {
 

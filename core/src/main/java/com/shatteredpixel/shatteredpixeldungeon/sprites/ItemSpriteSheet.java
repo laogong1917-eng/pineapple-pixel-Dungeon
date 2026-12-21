@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaCatalog;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaCastCatalog;
 import com.watabou.noosa.TextureFilm;
 
 public class ItemSpriteSheet {
@@ -29,7 +31,7 @@ public class ItemSpriteSheet {
 	public static final int SIZE = 16;
 
 	private static final int TX_WIDTH = 256;
-	private static final int TX_HEIGHT = 512;
+	private static final int TX_HEIGHT = 1024;
 
 	private static final int WIDTH = TX_WIDTH / SIZE;
 
@@ -301,7 +303,28 @@ public class ItemSpriteSheet {
 		assignItemRect(WAR_SCYTHE,  14, 15);
 	}
 
-	                                                                                    //8 free slots
+	//Terraria weapon pack (pineapple fork), uses the 8 free slots after tier 5
+	private static final int TERRARIA_WEAPONS =                            xy(9, 9);   //8 slots
+	public static final int TERRARIA_WOODEN_SWORD      = TERRARIA_WEAPONS+0;
+	public static final int TERRARIA_COPPER_SHORTSWORD = TERRARIA_WEAPONS+1;
+	public static final int TERRARIA_BLADE_OF_GRASS    = TERRARIA_WEAPONS+2;
+	public static final int TERRARIA_ICE_BLADE         = TERRARIA_WEAPONS+3;
+	public static final int TERRARIA_STARFURY          = TERRARIA_WEAPONS+4;
+	public static final int TERRARIA_FIERY_GREATSWORD  = TERRARIA_WEAPONS+5;
+	public static final int TERRARIA_NIGHTS_EDGE       = TERRARIA_WEAPONS+6;
+	public static final int TERRARIA_TERRA_BLADE       = TERRARIA_WEAPONS+7;
+	static{
+		assignItemRect(TERRARIA_WOODEN_SWORD,      14, 14);
+		assignItemRect(TERRARIA_COPPER_SHORTSWORD, 13, 13);
+		assignItemRect(TERRARIA_BLADE_OF_GRASS,    13, 16);
+		assignItemRect(TERRARIA_ICE_BLADE,         14, 14);
+		assignItemRect(TERRARIA_STARFURY,          15, 15);
+		assignItemRect(TERRARIA_FIERY_GREATSWORD,  16, 16);
+		assignItemRect(TERRARIA_NIGHTS_EDGE,       16, 16);
+		assignItemRect(TERRARIA_TERRA_BLADE,       15, 15);
+	}
+
+	                                                                                    //used by the Terraria weapon pack
 
 	private static final int MISSILE_WEP    =                               xy(1, 10);  //16 slots. 3 per tier + bow
 	public static final int SPIRIT_BOW      = MISSILE_WEP+0;
@@ -460,6 +483,7 @@ public class ItemSpriteSheet {
 	public static final int ARTIFACT_ROSE3      = ARTIFACTS+22;
 	public static final int ARTIFACT_TOME       = ARTIFACTS+23;
 	public static final int ARTIFACT_KEY        = ARTIFACTS+24;
+	public static final int ARTIFACT_MAHORAGA  = ARTIFACTS+25;
 	static{
 		assignItemRect(ARTIFACT_CLOAK,      9,  15);
 		assignItemRect(ARTIFACT_ARMBAND,    16, 13);
@@ -486,6 +510,7 @@ public class ItemSpriteSheet {
 		assignItemRect(ARTIFACT_ROSE3,      14, 14);
 		assignItemRect(ARTIFACT_TOME,       14, 16);
 		assignItemRect(ARTIFACT_KEY,        8,  16);
+	assignItemRect(ARTIFACT_MAHORAGA,   14, 14);
 	}
 
 	private static final int TRINKETS        =                               xy(1, 18);  //32 slots
@@ -816,6 +841,20 @@ public class ItemSpriteSheet {
 		assignItemRect(CAVES_PAGE,  10, 11);
 		assignItemRect(CITY_PAGE,   10, 11);
 		assignItemRect(HALLS_PAGE,  10, 11);
+	}
+
+	//Terraria full melee catalog (sprites from the Terraria wiki, for local use only)
+	public static final int TERRARIA_ITEM_START = xy(1, 33);
+	public static final int TERRARIA_CAST_START = TERRARIA_ITEM_START + 168;
+	public static final int SCROLL_REFORGING = xy(1, 13);
+	static {
+		assignItemRect(SCROLL_REFORGING, 15, 14);
+		for (int i = 0; i < TerrariaCatalog.count(); i++){
+			assignItemRect(TERRARIA_ITEM_START + i, TerrariaCatalog.spriteW(i), TerrariaCatalog.spriteH(i));
+		}
+		for (int i = 0; i < TerrariaCastCatalog.ALL.length; i++){
+			assignItemRect(TERRARIA_CAST_START + i, TerrariaCastCatalog.spriteW(i), TerrariaCastCatalog.spriteH(i));
+		}
 	}
 
 	//for smaller 8x8 icons that often accompany an item sprite

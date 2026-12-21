@@ -255,6 +255,20 @@ public abstract class Actor implements Bundlable {
 		return current != null;
 	}
 
+	/** The actor currently executing a turn, if any. Used to attribute special damage sources. */
+	public static Actor currentActor(){
+		return current;
+	}
+
+	/** Lets an actor added while the hero is idle run immediately, instead of waiting for input. */
+	public static synchronized boolean wakeIfHeroIdle(){
+		if (Dungeon.hero != null && current == Dungeon.hero && Dungeon.hero.ready){
+			current = null;
+			return true;
+		}
+		return false;
+	}
+
 	public static int curActorPriority() {
 		return current != null ? current.actPriority() : HERO_PRIO;
 	}

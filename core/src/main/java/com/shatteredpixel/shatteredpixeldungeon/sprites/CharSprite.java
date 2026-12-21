@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DarkBlock;
@@ -30,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.GlowBlock;
 import com.shatteredpixel.shatteredpixeldungeon.effects.IceBlock;
+import com.shatteredpixel.shatteredpixeldungeon.effects.MahoragaWheel;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -126,6 +129,9 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	protected boolean sleeping = false;
 
 	public Char ch;
+
+	private MahoragaWheel mahoragaWheel;
+	private int pendingMahoragaSpins;
 
 	//used to prevent the actor associated with this sprite from acting until movement completes
 	public volatile boolean isMoving = false;
@@ -371,6 +377,14 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		return 0xFFBB0000;
 	}
 	
+	public void spinMahoragaWheel(){
+		if (mahoragaWheel != null){
+			mahoragaWheel.spin();
+		} else {
+			pendingMahoragaSpins++;
+		}
+	}
+
 	public void flash() {
 		ra = ba = ga = 1f;
 		flashTime = FLASH_INTERVAL;
@@ -657,6 +671,22 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		synchronized (EmoIcon.class) {
 			if (emo != null && emo.alive) {
 				emo.visible = visible;
+			}
+		}
+
+		if (ch != null && Dungeon.level != null && Dungeon.hero != null
+				&& Mahoraga.isActive(ch)){
+			if (mahoragaWheel == null){
+				mahoragaWheel = new MahoragaWheel(this);
+				while (pendingMahoragaSpins > 0){
+					mahoragaWheel.spin();
+					pendingMahoragaSpins--;
+				}
+			}
+		} else {
+			if (mahoragaWheel != null){
+				mahoragaWheel.killAndErase();
+				mahoragaWheel = null;
 			}
 		}
 	}

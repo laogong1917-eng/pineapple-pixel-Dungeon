@@ -26,7 +26,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.hanzi.HanziLoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
@@ -60,11 +59,13 @@ public class Expedition {
 	private static boolean rescuing = false;
 
 	public static boolean inCamp() {
-		return Dungeon.depth == 0 && Dungeon.branch == CAMP_BRANCH;
+		//camp system disabled: the game runs as a normal dungeon
+		return false;
 	}
 
 	public static boolean inRaid() {
-		return Dungeon.hero != null && Dungeon.depth > 0 && Dungeon.branch == 0;
+		//camp/expedition system disabled
+		return false;
 	}
 
 	public static Zone zone() {
@@ -194,9 +195,6 @@ public class Expedition {
 	}
 
 	private static Item randomLoot() {
-		if (HanziLoot.active()) {
-			return HanziLoot.randomLoot();
-		}
 		int roll = Random.Int(6);
 		if (roll == 0) {
 			return Generator.random(Generator.Category.FOOD);

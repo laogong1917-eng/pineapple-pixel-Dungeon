@@ -84,6 +84,7 @@ public abstract class Scroll extends Item {
 			put("BERKANAN",ItemSpriteSheet.SCROLL_BERKANAN);
 			put("ODAL",ItemSpriteSheet.SCROLL_ODAL);
 			put("TIWAZ",ItemSpriteSheet.SCROLL_TIWAZ);
+			put("REFORGE",ItemSpriteSheet.SCROLL_REFORGING);
 		}
 	};
 	
@@ -267,7 +268,14 @@ public abstract class Scroll extends Item {
 	}
 	
 	public static HashSet<Class<? extends Scroll>> getUnknown() {
-		return handler.unknown();
+		//Anonymous scrolls are always identified by design and must never enter
+		//the random identification pool (e.g. scrolls of divination / intuition).
+		HashSet<Class<? extends Scroll>> unknown = new HashSet<>();
+		for (Class<? extends Scroll> c : handler.unknown()){
+			Scroll s = Reflection.newInstance(c);
+			if (!s.anonymous) unknown.add(c);
+		}
+		return unknown;
 	}
 	
 	public static boolean allKnown() {

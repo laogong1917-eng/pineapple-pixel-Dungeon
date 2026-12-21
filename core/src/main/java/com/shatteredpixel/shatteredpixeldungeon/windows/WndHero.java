@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -355,7 +356,11 @@ public class WndHero extends WndTabbed {
 			protected boolean onClick ( float x, float y ) {
 				if (inside( x, y )) {
 					Sample.INSTANCE.play( Assets.Sounds.CLICK );
-					GameScene.show(new WndInfoBuff(buff));
+					if (buff instanceof Mahoraga){
+						GameScene.show(new WndMahoraga((Mahoraga)buff));
+					} else {
+						GameScene.show(new WndInfoBuff(buff));
+					}
 					return true;
 				} else {
 					return false;

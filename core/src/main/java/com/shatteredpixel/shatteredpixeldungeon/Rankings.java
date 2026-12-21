@@ -366,7 +366,7 @@ public enum Rankings {
 
 		Statistics.restoreFromBundle(data.getBundle(STATS));
 		
-		Dungeon.challenges = data.getInt(CHALLENGES);
+		Dungeon.challenges = data.getInt(CHALLENGES) & Challenges.MAX_VALUE;
 
 		Dungeon.initialVersion = data.getInt(GAME_VERSION);
 

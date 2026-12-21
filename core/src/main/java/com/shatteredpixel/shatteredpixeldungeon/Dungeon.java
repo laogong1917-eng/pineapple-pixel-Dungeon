@@ -52,7 +52,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaTierOneChest;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
@@ -272,8 +274,10 @@ public class Dungeon {
 		QuickSlotButton.reset();
 		Toolbar.swappedQuickslots = false;
 		
-		depth = 0;
-		branch = Expedition.CAMP_BRANCH;
+		//normal dungeon only: start on floor 1, branch 0
+		depth = 1;
+		branch = 0;
+		challenges &= ~Challenges.OPEN_WORLD;
 		generatedLevels.clear();
 		cycleTurn = WorldTime.START_TURN;
 		CampWeather.reset();
@@ -299,6 +303,9 @@ public class Dungeon {
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );
+		new TerrariaTierOneChest().collect();
+		starterChestGiven = true;
+		if (isChallenged(Challenges.MAHORAGA)) new WheelOfMahoraga().collect();
 	}
 
 	public static boolean isChallenged( int mask ) {
@@ -315,11 +322,6 @@ public class Dungeon {
 		Actor.clear();
 		
 		Level level;
-		if (isChallenged(Challenges.OPEN_WORLD)) {
-			level = new com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel(seed);
-			level.create();
-			return level;
-		}
 		if (branch == 0) {
 			switch (depth) {
 				case 1:
@@ -390,8 +392,6 @@ public class Dungeon {
 				default:
 					level = new DeadEndLevel();
 			}
-		} else if (branch == Expedition.CAMP_BRANCH && depth == 0) {
-			level = new CampLevel();
 		} else {
 			level = new DeadEndLevel();
 		}
@@ -417,15 +417,7 @@ public class Dungeon {
 
 		Statistics.qualifiedForBossRemainsBadge = false;
 		
-		//区域地图：出击区域强制使用大型地图
-		if (branch == 0 && depth > 0 && Zone.byDepth(depth) != null) {
-			level.feeling = Level.Feeling.LARGE;
-		}		level.create();
-
-		//汉字地牢：每次出击的地图都要接到营地，并补撒一批物资
-		if (branch == 0 && depth > 0) {
-			Expedition.prepareLevel(level);
-		}
+		level.create();
 		
 		if (branch == 0) Statistics.qualifiedForNoKilling = !bossLevel();
 		Statistics.qualifiedForBossChallengeBadge = false;
@@ -443,10 +435,6 @@ public class Dungeon {
 
 	public static long seedCurDepth(){
 		long result = seedForDepth(depth, branch);
-		//出击地图每次都要不一样
-		if (branch == 0 && depth > 0 && Zone.byDepth(depth) != null) {
-			result ^= raidSalt;
-		}
 		return result;
 	}
 
@@ -645,6 +633,8 @@ public class Dungeon {
 	private static final String HERO		= "hero";
 	private static final String DEPTH		= "depth";
 	private static final String BRANCH		= "branch";
+	private static final String STARTER_CHEST = "terraria_starter_chest";
+	private static boolean starterChestGiven;
 	private static final String CYCLE_TURN	= "cycle_turn";
 	private static final String GENERATED_LEVELS    = "generated_levels";
 	private static final String GOLD		= "gold";
@@ -673,6 +663,7 @@ public class Dungeon {
 			bundle.put( HERO, hero );
 			bundle.put( DEPTH, depth );
 			bundle.put( BRANCH, branch );
+			bundle.put( STARTER_CHEST, starterChestGiven );
 			bundle.put( CYCLE_TURN, cycleTurn );
 			CampWeather.store( bundle );
 			CampUpgrades.store( bundle );
@@ -781,7 +772,7 @@ public class Dungeon {
 		QuickSlotButton.reset();
 		Toolbar.swappedQuickslots = false;
 
-		Dungeon.challenges = bundle.getInt( CHALLENGES );
+		Dungeon.challenges = bundle.getInt( CHALLENGES ) & Challenges.MAX_VALUE;
 		Dungeon.mobsToChampion = bundle.getFloat( MOBS_TO_CHAMPION );
 		
 		Dungeon.level = null;
@@ -857,6 +848,12 @@ public class Dungeon {
 		depth = bundle.getInt( DEPTH );
 		branch = bundle.getInt( BRANCH );
 
+		starterChestGiven = bundle.getBoolean( STARTER_CHEST );
+		if (!starterChestGiven && depth == 1 && branch == 0 && hero != null){
+			new TerrariaTierOneChest().collect();
+			starterChestGiven = true;
+		}
+
 		gold = bundle.getInt( GOLD );
 		energy = bundle.getInt( ENERGY );
 
@@ -900,7 +897,7 @@ public class Dungeon {
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
 		info.depth = bundle.getInt( DEPTH );
 		info.version = bundle.getInt( VERSION );
-		info.challenges = bundle.getInt( CHALLENGES );
+		info.challenges = bundle.getInt( CHALLENGES ) & Challenges.MAX_VALUE;
 		info.seed = bundle.getLong( SEED );
 		info.customSeed = bundle.getString( CUSTOM_SEED );
 		info.daily = bundle.getBoolean( DAILY );

@@ -37,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WellWater;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
@@ -59,8 +60,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Stasis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner;
-import com.shatteredpixel.shatteredpixeldungeon.hanzi.HanziLoot;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
@@ -323,15 +325,25 @@ public abstract class Level implements Bundlable {
 		
 		createMobs();
 		createItems();
-
-		//汉字地牢挑战：地面上的普通战利品全部替换为随机汉字
-		if (HanziLoot.active()) {
-			HanziLoot.convertLevelLoot(this);
-		}
+		applyMahoraga();
 
 		Random.popGenerator();
 	}
 	
+	private void applyMahoraga(){
+		if (!Dungeon.isChallenged(Challenges.MAHORAGA)) return;
+		for (Mob mob : mobs){
+			if (!Mahoraga.isActive(mob)) continue;
+			Buff.affect(mob, Mahoraga.class);
+		}
+		if (Dungeon.hero != null){
+			if (!WheelOfMahoraga.ownedBy(Dungeon.hero)){
+				new WheelOfMahoraga().collect();
+			}
+			Buff.affect(Dungeon.hero, Mahoraga.class);
+		}
+	}
+
 	public void setSize(int w, int h){
 		
 		width = w;
@@ -486,6 +498,7 @@ public abstract class Level implements Bundlable {
 
 		buildFlagMaps();
 		cleanWalls();
+		applyMahoraga();
 
 	}
 	

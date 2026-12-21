@@ -93,7 +93,7 @@ public final class WorldPathFinder {
 			WorldWindowLevel wl = (WorldWindowLevel) level;
 			buildDistanceMapWorld(wl, wl.worldXOf(cell), wl.worldYOf(cell), passable, maxDist);
 		} else {
-			com.shatteredpixel.shatteredpixeldungeon.world.WorldPathFinder.buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level, cell, passable, maxDist);
+			com.watabou.utils.PathFinder.buildDistanceMap(cell, passable, maxDist);
 		}
 	}
 	public static void buildDistanceMapLocal(com.shatteredpixel.shatteredpixeldungeon.levels.Level level,

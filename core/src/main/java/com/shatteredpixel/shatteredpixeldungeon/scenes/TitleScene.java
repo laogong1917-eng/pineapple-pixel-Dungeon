@@ -149,7 +149,8 @@ public class TitleScene extends PixelScene {
 			protected void onClick() {
 				if (GamesInProgress.checkAll().size() == 0){
 					GamesInProgress.selectedClass = null;
-					GamesInProgress.curSlot = 1;
+					int slot = GamesInProgress.firstEmpty();
+					GamesInProgress.curSlot = slot > 0 ? slot : 1;
 					ShatteredPixelDungeon.switchScene(HeroSelectScene.class);
 				} else {
 					ShatteredPixelDungeon.switchNoFade( StartScene.class );
@@ -161,7 +162,8 @@ public class TitleScene extends PixelScene {
 				//making it easier to start runs quickly while debugging
 				if (DeviceCompat.isDebug()) {
 					GamesInProgress.selectedClass = null;
-					GamesInProgress.curSlot = 1;
+					int slot = GamesInProgress.firstEmpty();
+					GamesInProgress.curSlot = slot > 0 ? slot : 1;
 					ShatteredPixelDungeon.switchScene(HeroSelectScene.class);
 					return true;
 				}

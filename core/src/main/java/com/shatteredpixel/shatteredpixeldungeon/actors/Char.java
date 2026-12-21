@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StormCloud;
@@ -58,6 +59,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze;
@@ -125,7 +127,12 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaMagicDamage;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaPhysicalDamage;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic;
@@ -660,6 +667,8 @@ public abstract class Char extends Actor {
 	}
 
 	public static boolean hit( Char attacker, Char defender, float accMulti, boolean magic ) {
+		if (Mahoraga.hitFullyAdapted(attacker)) return true;
+
 		float acuStat = attacker.attackSkill( defender );
 		float defStat = defender.defenseSkill( attacker );
 
@@ -680,6 +689,7 @@ public abstract class Char extends Actor {
 		//note that infinite evasion beats infinite accuracy
 		if (defStat >= INFINITE_EVASION){
 			hitMissIcon = FloatingText.getMissReasonIcon(attacker, acuStat, defender, INFINITE_EVASION);
+			if (!Char.hasProp(defender, Property.OBJECT)) Mahoraga.onMiss(attacker);
 			return false;
 		} else if (acuStat >= INFINITE_ACCURACY){
 			hitMissIcon = FloatingText.getHitReasonIcon(attacker, INFINITE_ACCURACY, defender, defStat);
@@ -723,6 +733,7 @@ public abstract class Char extends Actor {
 			return true;
 		} else {
 			hitMissIcon = FloatingText.getMissReasonIcon(attacker, acuRoll, defender, defRoll);
+			if (!Char.hasProp(defender, Property.OBJECT)) Mahoraga.onMiss(attacker);
 			return false;
 		}
 	}
@@ -909,6 +920,59 @@ public abstract class Char extends Actor {
 		//temporarily assign to a float to avoid rounding a bunch
 		float damage = dmg;
 
+		//Mahoraga challenge: both the hero and monsters adapt to repeated damage types.
+		float mahoragaResist = 1f;
+		float mahoragaAttack = 1f;
+		if (Dungeon.isChallenged(Challenges.MAHORAGA) && dmg > 0){
+			if (Mahoraga.isActive(this)){
+				Mahoraga mahoraga = buff(Mahoraga.class);
+				if (mahoraga == null) mahoraga = Buff.affect(this, Mahoraga.class);
+				if (mahoraga != null) mahoragaResist = mahoraga.adapt(src);
+			}
+
+			Char attacker = null;
+			if (src instanceof Char){
+				attacker = (Char)src;
+			} else if (src instanceof TerrariaMagicDamage){
+				attacker = ((TerrariaMagicDamage)src).attacker;
+			} else if (src instanceof TerrariaPhysicalDamage){
+				attacker = ((TerrariaPhysicalDamage)src).attacker;
+			} else if (src instanceof Item && Dungeon.hero != null && this != Dungeon.hero){
+				attacker = Dungeon.hero;
+			} else if (Actor.currentActor() instanceof Char){
+				//Monster abilities often use a custom damage source object instead of
+				//passing themselves as the source. Attribute those to the acting char.
+				attacker = (Char)Actor.currentActor();
+			}
+			if (attacker != null && attacker != this && attacker.alignment != alignment
+					&& Mahoraga.isActive(attacker)){
+				Mahoraga attackerBuff = attacker.buff(Mahoraga.class);
+				if (attackerBuff == null) attackerBuff = Buff.affect(attacker, Mahoraga.class);
+				if (attackerBuff != null) mahoragaAttack = attackerBuff.adaptAttack(src);
+			}
+
+			if (attacker == Dungeon.hero && Mahoraga.isActive(Dungeon.hero)){
+				KindOfWeapon weapon = Dungeon.hero.belongings.attackingWeapon();
+				if (weapon instanceof SpiritBow.SpiritArrow){
+					weapon = Dungeon.hero.belongings.weapon();
+				}
+				if (weapon instanceof Weapon && ((Weapon)weapon).STRReq() > Dungeon.hero.STR()){
+					Mahoraga heroBuff = attacker.buff(Mahoraga.class);
+					if (heroBuff == null) heroBuff = Buff.affect(attacker, Mahoraga.class);
+					if (heroBuff != null) heroBuff.adaptEquipment((Item)weapon);
+				}
+			}
+
+			if (this == Dungeon.hero && Mahoraga.isActive(this)){
+				Armor armor = Dungeon.hero.belongings.armor();
+				if (armor != null && armor.STRReq() > Dungeon.hero.STR()){
+					Mahoraga heroBuff = buff(Mahoraga.class);
+					if (heroBuff == null) heroBuff = Buff.affect(this, Mahoraga.class);
+					if (heroBuff != null) heroBuff.adaptEquipment(armor);
+				}
+			}
+		}
+
 		//if dmg is from a character we already reduced it in Char.attack
 		if (!(src instanceof Char)) {
 			if (Dungeon.hero.alignment == alignment
@@ -975,6 +1039,8 @@ public abstract class Char extends Actor {
 		} else {
 			damage *= resist( srcClass );
 		}
+		damage *= mahoragaResist;
+		damage *= mahoragaAttack;
 
 		dmg = Math.round(damage);
 

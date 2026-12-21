@@ -890,7 +890,7 @@ public class HeroSelectScene extends PixelScene {
 				chkChals.setRect(0, 20, 120, 16);
 				add(chkChals);
 
-				int max = Challenges.MAX_CHALS;
+				int max = Challenges.MASKS.length - 1; //test mode is never rolled randomly
 				optChals = new OptionSlider(Messages.get(HeroSelectScene.class, "randomize_chals_title"), "0", Integer.toString(max), 0, max) {
 					@Override
 					protected void onChange() {
@@ -923,8 +923,8 @@ public class HeroSelectScene extends PixelScene {
 						if (chkChals.checked()){
 							int chals = optChals.getSelectedValue();
 							ArrayList<Integer> chalMasks = new ArrayList<>();
-							for (int i = 0; i < Challenges.MAX_CHALS; i++){
-								chalMasks.add((int)Math.pow(2, i));
+							for (int mask : Challenges.MASKS){
+								if (mask != Challenges.TEST_MODE) chalMasks.add(mask);
 							}
 							Random.shuffle(chalMasks);
 							int mask = 0;

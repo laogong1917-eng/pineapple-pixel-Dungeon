@@ -24,6 +24,8 @@ package com.shatteredpixel.shatteredpixeldungeon.scenes;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
@@ -31,9 +33,12 @@ import com.shatteredpixel.shatteredpixeldungeon.Rankings;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel;
+import java.util.concurrent.CountDownLatch;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.TestMode;
 import com.shatteredpixel.shatteredpixeldungeon.camp.CampCritters;
 import com.shatteredpixel.shatteredpixeldungeon.camp.ScreenFX;
 import com.shatteredpixel.shatteredpixeldungeon.world.WorldFog;
@@ -245,6 +250,9 @@ public class GameScene extends PixelScene {
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 		
 		super.create();
+		if (TestMode.ensureKit()){
+			GameScene.show(new com.shatteredpixel.shatteredpixeldungeon.windows.WndTerrariaTest());
+		}
 		Camera.main.zoom( GameMath.gate(minZoom, defaultZoom + SPDSettings.zoom(), maxZoom));
 
 		//出击区域镜头拉近，避免整张荒野一眼看穿
@@ -916,6 +924,18 @@ public class GameScene extends PixelScene {
 	}
 
 	private static Thread actorThread;
+
+	private static WndBag.ItemSelector savedSelector;
+	private static final CellSelector.Listener defaultCellListener;
+
+	/** Wakes the actor thread immediately after an effect scheduled a hit while the hero was idle. */
+	public static void wakeActorThread(){
+		if (actorThread != null && actorThread.isAlive()){
+			synchronized (actorThread){
+				actorThread.notify();
+			}
+		}
+	}
 	
 	//sometimes UI changes can be prompted by the actor thread.
 	// We queue any removed element destruction, rather than destroying them in the actor thread.
@@ -1289,6 +1309,7 @@ public class GameScene extends PixelScene {
 	
 	public static void add( Mob mob, float delay ) {
 		Dungeon.level.mobs.add( mob );
+		if (Dungeon.isChallenged(Challenges.MAHORAGA) && Mahoraga.isActive(mob)) Buff.affect(mob, Mahoraga.class);
 		//mobs added on partial turns wait until next full turn to act
 		delay = (float)Math.ceil(Actor.now() + delay) - Actor.now();
 		if (scene != null) {
@@ -1488,665 +1509,642 @@ public class GameScene extends PixelScene {
 	 * 画面不会出现换页。调用方在英雄行动线程里等待渲染线程完成，
 	 * 保证下一帧之前地图与精灵已经对齐。
 	 */
-	public static void worldRebase(final com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,
-	                               final int dx, final int dy,
-	                               final java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob> escaped) {
-		if (Game.onRenderThread()) {
-			fastWorldRebase(level, dx, dy, escaped);
-			slowWorldRebase(level);
-			return;
-		}
-		//先同步提交相机/精灵（很快），避免平移那一帧玩家被“拉回去”；
-		//地形/树的重填放到后面，不让 Actor 线程等整块重算。
-		final java.util.concurrent.CountDownLatch fastDone = new java.util.concurrent.CountDownLatch(1);
-		Game.runOnRenderThread(new com.watabou.utils.Callback() {
-			@Override
-			public void call() {
-				try {
-					fastWorldRebase(level, dx, dy, escaped);
-				} finally {
-					fastDone.countDown();
-				}
-				slowWorldRebase(level);
-			}
-		});
-	}
+    public static void worldRebase(final WorldWindowLevel level, final int dx, final int dy, final ArrayList<Mob> escaped) {
+        if (Game.onRenderThread()) {
+            GameScene.fastWorldRebase(level, dx, dy, escaped);
+            GameScene.slowWorldRebase(level);
+            return;
+        }
+        final CountDownLatch fastDone = new CountDownLatch(1);
+        Game.runOnRenderThread(new Callback(){
 
-	private static void fastWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level,
-	                                    int dx, int dy,
-	                                    java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob> escaped) {
-		final float vsx = -dx * DungeonTilemap.SIZE;
-		final float vsy = -dy * DungeonTilemap.SIZE;
-		if (scene == null || level != Dungeon.level) return;
-		if (Dungeon.hero != null && Dungeon.hero.sprite != null) {
-			Dungeon.hero.sprite.shiftWorld(vsx, vsy);
-		}
-		for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : level.mobs) {
-			if (m.sprite != null) m.sprite.shiftWorld(vsx, vsy);
-		}
-		for (com.shatteredpixel.shatteredpixeldungeon.items.Heap h : level.heaps.valueList()) {
-			if (h.sprite != null) {
-				h.sprite.x += vsx;
-				h.sprite.y += vsy;
-			}
-		}
-		for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : escaped) {
-			if (m.sprite != null) m.sprite.killAndErase();
-		}
-		shiftWorldEffects(scene, vsx, vsy);
-		Camera.main.shiftInstant(vsx, vsy);
-		level.syncVisualOrigin();
-		if (scene.worldView != null) {
-			scene.worldView.x += vsx; scene.worldView.y += vsy;
-		}
-		if (scene.treeLayer != null) {
-			scene.treeLayer.shiftVisuals(vsx, vsy);
-		}
-	}
+            @Override
+            public void call() {
+                try {
+                    GameScene.fastWorldRebase(level, dx, dy, escaped);
+                }
+                finally {
+                    fastDone.countDown();
+                }
+                GameScene.slowWorldRebase(level);
+            }
+        });
+    }
 
-	private static void slowWorldRebase(com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel level) {
-		if (scene == null || level != Dungeon.level) return;
-		if (scene.fog != null) {
-			scene.fog.paintWorld(level.heroFOV, level.visited, level.mapped,
-					Dungeon.hero.pos % level.width(), Dungeon.hero.pos / level.width(), 20, true);
-		}
-		if (scene.worldView != null) {
-			scene.worldView.follow(level, Camera.main);
-		}
-		if (scene.treeLayer != null) {
-			scene.treeLayer.update(level, Camera.main);
-			scene.treeLayer.animate(Game.elapsed);
-		}
-		if (scene.worldView == null) {
-			updateMap();
-		}
-	}
+    private static void fastWorldRebase(WorldWindowLevel level, int dx, int dy, ArrayList<Mob> escaped) {
+        float vsx = -dx * 16;
+        float vsy = -dy * 16;
+        if (scene == null || level != Dungeon.level) {
+            return;
+        }
+        if (Dungeon.hero != null && Dungeon.hero.sprite != null) {
+            Dungeon.hero.sprite.shiftWorld(vsx, vsy);
+        }
+        for (Mob m : level.mobs) {
+            if (m.sprite == null) continue;
+            m.sprite.shiftWorld(vsx, vsy);
+        }
+        for (Heap h : level.heaps.valueList()) {
+            if (h.sprite == null) continue;
+            h.sprite.x += vsx;
+            h.sprite.y += vsy;
+        }
+        for (Mob m : escaped) {
+            if (m.sprite == null) continue;
+            m.sprite.killAndErase();
+        }
+        GameScene.shiftWorldEffects(scene, vsx, vsy);
+        Camera.main.shiftInstant(vsx, vsy);
+        level.syncVisualOrigin();
+        if (GameScene.scene.worldView != null) {
+            GameScene.scene.worldView.x += vsx;
+            GameScene.scene.worldView.y += vsy;
+        }
+        if (GameScene.scene.treeLayer != null) {
+            GameScene.scene.treeLayer.shiftVisuals(vsx, vsy);
+        }
+    }
 
-	//把画面上的临时特效/文字随窗口一起平移，避免重定位瞬间残影留在原地
-	private static void shiftWorldEffects(GameScene s, float sx, float sy) {
-		com.watabou.noosa.Group[] groups = {
-				s.floorEmitters, s.emitters, s.effects, s.gases,
-				s.spells, s.statuses, s.emoicons, s.overFogEffects, s.healthIndicators
-		};
-		for (com.watabou.noosa.Group g : groups) {
-			if (g != null) shiftGizmo(g, sx, sy);
-		}
-	}
+    private static void slowWorldRebase(WorldWindowLevel level) {
+        if (scene == null || level != Dungeon.level) {
+            return;
+        }
+        if (GameScene.scene.fog != null) {
+            GameScene.scene.fog.paintWorld(level.heroFOV, level.visited, level.mapped, Dungeon.hero.pos % level.width(), Dungeon.hero.pos / level.width(), 20, true);
+        }
+        if (GameScene.scene.worldView != null) {
+            GameScene.scene.worldView.follow(level, Camera.main);
+        }
+        if (GameScene.scene.treeLayer != null) {
+            GameScene.scene.treeLayer.update(level, Camera.main);
+            GameScene.scene.treeLayer.animate(Game.elapsed);
+        }
+        if (GameScene.scene.worldView == null) {
+            GameScene.updateMap();
+        }
+    }
 
-	private static void shiftGizmo(com.watabou.noosa.Gizmo g, float sx, float sy) {
-		if (g == null) return;
-		if (g instanceof com.watabou.noosa.Group) {
-			for (com.watabou.noosa.Gizmo child : new java.util.ArrayList<>(((com.watabou.noosa.Group) g).members())) {
-				shiftGizmo(child, sx, sy);
-			}
-		} else if (g instanceof com.watabou.noosa.Visual) {
-			com.watabou.noosa.Visual v = (com.watabou.noosa.Visual) g;
-			v.x += sx;
-			v.y += sy;
-		}
-	}
+    private static void shiftWorldEffects(GameScene s, float sx, float sy) {
+        Group[] groups;
+        for (Group g : groups = new Group[]{s.floorEmitters, s.emitters, s.effects, s.gases, s.spells, s.statuses, s.emoicons, s.overFogEffects, s.healthIndicators}) {
+            if (g == null) continue;
+            GameScene.shiftGizmo(g, sx, sy);
+        }
+    }
 
-	//updates the whole map
-	public static void updateMap() {
-		if (scene != null) {
-			scene.tiles.updateMap();
-			scene.occlusion.updateMap();
-			scene.visualGrid.updateMap();
-			scene.terrainFeatures.updateMap();
-			scene.raisedTerrain.updateMap();
-			scene.walls.updateMap();
-			for (Tilemap cust : scene.customTilemaps){
-				cust.updateMap();
-			}
-			updateFog();
-		}
-	}
-	
-	public static void updateMap( int cell ) {
-		if (scene != null) {
-			scene.tiles.updateMapCell( cell );
-			scene.occlusion.updateMapCell( cell );
-			scene.visualGrid.updateMapCell( cell );
-			scene.terrainFeatures.updateMapCell( cell );
-			scene.raisedTerrain.updateMapCell( cell );
-			scene.walls.updateMapCell( cell );
-			for (Tilemap cust : scene.customTilemaps){
-				cust.updateMapCell( cell );
-			}
-			//update adjacent cells too
-			updateFog( cell, 1 );
-		}
-	}
+    private static void shiftGizmo(Gizmo g, float sx, float sy) {
+        if (g == null) {
+            return;
+        }
+        if (g instanceof Group) {
+            for (Gizmo child : new ArrayList<Gizmo>(((Group)g).members())) {
+                GameScene.shiftGizmo(child, sx, sy);
+            }
+        } else if (g instanceof Visual) {
+            Visual v = (Visual)g;
+            v.x += sx;
+            v.y += sy;
+        }
+    }
 
-	public static void plantSeed( int cell ) {
-		if (scene != null) {
-			scene.terrainFeatures.growPlant( cell );
-		}
-	}
+    public static void updateMap() {
+        if (scene != null) {
+            GameScene.scene.tiles.updateMap();
+            GameScene.scene.occlusion.updateMap();
+            GameScene.scene.visualGrid.updateMap();
+            GameScene.scene.terrainFeatures.updateMap();
+            GameScene.scene.raisedTerrain.updateMap();
+            GameScene.scene.walls.updateMap();
+            for (Tilemap cust : GameScene.scene.customTilemaps) {
+                cust.updateMap();
+            }
+            GameScene.updateFog();
+        }
+    }
 
-	public static void discoverTile( int pos, int oldValue ) {
-		if (scene != null) {
-			scene.tiles.discover( pos, oldValue );
-		}
-	}
-	
-	public static void show( Window wnd ) {
-		if (scene != null) {
-			cancel();
+    public static void updateMap(int cell) {
+        if (scene != null) {
+            GameScene.scene.tiles.updateMapCell(cell);
+            GameScene.scene.occlusion.updateMapCell(cell);
+            GameScene.scene.visualGrid.updateMapCell(cell);
+            GameScene.scene.terrainFeatures.updateMapCell(cell);
+            GameScene.scene.raisedTerrain.updateMapCell(cell);
+            GameScene.scene.walls.updateMapCell(cell);
+            for (Tilemap cust : GameScene.scene.customTilemaps) {
+                cust.updateMapCell(cell);
+            }
+            GameScene.updateFog(cell, 1);
+        }
+    }
 
-			//If a window is already present (or was just present)
-			// then inherit the offset it had
-			if (scene.inventory != null && scene.inventory.visible){
-				Point offsetToInherit = null;
-				for (Gizmo g : scene.members){
-					if (g instanceof Window) offsetToInherit = ((Window) g).getOffset();
-				}
-				if (lastOffset != null) {
-					offsetToInherit = lastOffset;
-				}
-				if (offsetToInherit != null && !offsetToInherit.isZero()) {
-					wnd.offset(offsetToInherit);
-					wnd.boundOffsetWithMargin(3);
-				}
-			}
+    public static void plantSeed(int cell) {
+        if (scene != null) {
+            GameScene.scene.terrainFeatures.growPlant(cell);
+        }
+    }
 
-			scene.addToFront(wnd);
-		}
-	}
+    public static void discoverTile(int pos, int oldValue) {
+        if (scene != null) {
+            GameScene.scene.tiles.discover(pos, oldValue);
+        }
+    }
 
-	public static boolean showingWindow(){
-		if (scene == null) return false;
+    public static void show(Window wnd) {
+        if (scene != null) {
+            GameScene.cancel();
+            if (GameScene.scene.inventory != null && GameScene.scene.inventory.visible) {
+                Point offsetToInherit = null;
+                for (Gizmo g : GameScene.scene.members) {
+                    if (!(g instanceof Window)) continue;
+                    offsetToInherit = ((Window)g).getOffset();
+                }
+                if (lastOffset != null) {
+                    offsetToInherit = lastOffset;
+                }
+                if (offsetToInherit != null && !offsetToInherit.isZero()) {
+                    wnd.offset(offsetToInherit);
+                    wnd.boundOffsetWithMargin(3);
+                }
+            }
+            scene.addToFront(wnd);
+        }
+    }
 
-		for (Gizmo g : scene.members){
-			if (g instanceof Window) return true;
-		}
+    public static boolean showingWindow() {
+        if (scene == null) {
+            return false;
+        }
+        for (Gizmo g : GameScene.scene.members) {
+            if (!(g instanceof Window)) continue;
+            return true;
+        }
+        return false;
+    }
 
-		return false;
-	}
+    public static boolean interfaceBlockingHero() {
+        if (scene == null) {
+            return false;
+        }
+        if (GameScene.showingWindow()) {
+            return true;
+        }
+        return GameScene.scene.inventory != null && GameScene.scene.inventory.isSelecting();
+    }
 
-	public static boolean interfaceBlockingHero(){
-		if (scene == null) return false;
+    public static void toggleInvPane() {
+        if (scene != null && GameScene.scene.inventory != null) {
+            if (GameScene.scene.inventory.visible) {
+                invVisible = false;
+                GameScene.scene.inventory.active = false;
+                GameScene.scene.inventory.visible = false;
+                GameScene.scene.toolbar.setPos(GameScene.scene.toolbar.left(), (float)GameScene.uiCamera.height - GameScene.scene.toolbar.height());
+            } else {
+                invVisible = true;
+                GameScene.scene.inventory.active = true;
+                GameScene.scene.inventory.visible = true;
+                GameScene.scene.toolbar.setPos(GameScene.scene.toolbar.left(), GameScene.scene.inventory.top() - GameScene.scene.toolbar.height());
+            }
+            GameScene.layoutTags();
+        }
+    }
 
-		if (showingWindow()) return true;
+    public static void centerNextWndOnInvPane() {
+        if (scene != null && GameScene.scene.inventory != null && GameScene.scene.inventory.visible) {
+            lastOffset = new Point((int)GameScene.scene.inventory.centerX() - GameScene.uiCamera.width / 2, (int)GameScene.scene.inventory.centerY() - GameScene.uiCamera.height / 2);
+        }
+    }
 
-		if (scene.inventory != null && scene.inventory.isSelecting()){
-			return true;
-		}
+    public static void nextWndOffset(Point ofs) {
+        if (scene != null) {
+            lastOffset = ofs;
+        }
+    }
 
-		return false;
-	}
+    public static void updateFog() {
+        if (scene != null) {
+            GameScene.scene.fog.updateFog();
+            GameScene.scene.wallBlocking.updateMap();
+        }
+    }
 
-	public static void toggleInvPane(){
-		if (scene != null && scene.inventory != null){
-			if (scene.inventory.visible){
-				scene.inventory.visible = scene.inventory.active = invVisible = false;
-				scene.toolbar.setPos(scene.toolbar.left(), uiCamera.height-scene.toolbar.height());
-			} else {
-				scene.inventory.visible = scene.inventory.active = invVisible = true;
-				scene.toolbar.setPos(scene.toolbar.left(), scene.inventory.top()-scene.toolbar.height());
-			}
-			layoutTags();
-		}
-	}
+    public static void updateFog(int x, int y, int w, int h) {
+        if (scene != null) {
+            GameScene.scene.fog.updateFogArea(x, y, w, h);
+            GameScene.scene.wallBlocking.updateArea(x, y, w, h);
+        }
+    }
 
-	public static void centerNextWndOnInvPane(){
-		if (scene != null && scene.inventory != null && scene.inventory.visible){
-			lastOffset = new Point((int)scene.inventory.centerX() - uiCamera.width/2,
-					(int)scene.inventory.centerY() - uiCamera.height/2);
-		}
-	}
+    public static void updateFog(int cell, int radius) {
+        if (scene != null) {
+            GameScene.scene.fog.updateFog(cell, radius);
+            GameScene.scene.wallBlocking.updateArea(cell, radius);
+        }
+    }
 
-	public static void nextWndOffset(Point ofs){
-		if (scene != null){
-			lastOffset = ofs;
-		}
-	}
+    public static void afterObserve() {
+        if (scene != null) {
+            for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+                if (mob.sprite != null) {
+                    boolean bl = mob.sprite.visible = Dungeon.level instanceof WorldWindowLevel || mob.sprite.visibleOutOfFFOV || Dungeon.level.heroFOV[mob.pos];
+                }
+                if (!(mob instanceof Ghoul)) continue;
+                for (Ghoul.GhoulLifeLink link : mob.buffs(Ghoul.GhoulLifeLink.class)) {
+                    link.updateVisibility();
+                }
+            }
+        }
+    }
 
-	public static void updateFog(){
-		if (scene != null) {
-			scene.fog.updateFog();
-			scene.wallBlocking.updateMap();
-		}
-	}
+    public static void flash(int color) {
+        GameScene.flash(color, true);
+    }
 
-	public static void updateFog(int x, int y, int w, int h){
-		if (scene != null) {
-			scene.fog.updateFogArea(x, y, w, h);
-			scene.wallBlocking.updateArea(x, y, w, h);
-		}
-	}
-	
-	public static void updateFog( int cell, int radius ){
-		if (scene != null) {
-			scene.fog.updateFog( cell, radius );
-			scene.wallBlocking.updateArea( cell, radius );
-		}
-	}
-	
-	public static void afterObserve() {
-		if (scene != null) {
-			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
-				if (mob.sprite != null) {
-					mob.sprite.visible = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel
-							|| mob.sprite.visibleOutOfFFOV || Dungeon.level.heroFOV[mob.pos];
-				}
-				if (mob instanceof Ghoul){
-					for (Ghoul.GhoulLifeLink link : mob.buffs(Ghoul.GhoulLifeLink.class)){
-						link.updateVisibility();
-					}
-				}
-			}
-		}
-	}
+    public static void flash(final int color, final boolean lightmode) {
+        if (scene != null) {
+            ShatteredPixelDungeon.runOnRenderThread(new Callback(){
 
-	public static void flash( int color ) {
-		flash( color, true);
-	}
+                @Override
+                public void call() {
+                    if (scene != null) {
+                        if (color > 0 && color < 0x1000000) {
+                            scene.fadeIn(0xFF000000 | color, lightmode);
+                        } else {
+                            scene.fadeIn(color, lightmode);
+                        }
+                    }
+                }
+            });
+        }
+    }
 
-	public static void flash( int color, boolean lightmode ) {
-		if (scene != null) {
-			//don't want to do this on the actor thread
-			ShatteredPixelDungeon.runOnRenderThread(new Callback() {
-				@Override
-				public void call() {
-					//greater than 0 to account for negative values (which have the first bit set to 1)
-					if (scene != null) {
-						if (color > 0 && color < 0x01000000) {
-							scene.fadeIn(0xFF000000 | color, lightmode);
-						} else {
-							scene.fadeIn(color, lightmode);
-						}
-					}
-				}
-			});
-		}
-	}
+    public static void gameOver() {
+        if (scene == null) {
+            return;
+        }
+        final Banner gameOver = new Banner(BannerSprites.get(BannerSprites.Type.GAME_OVER));
+        gameOver.show(0, 2.0f);
+        scene.showBanner(gameOver);
+        StyledButton restart = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(StartScene.class, "new", new Object[0]), 9){
 
-	public static void gameOver() {
-		if (scene == null) return;
+            @Override
+            protected void onClick() {
+                GamesInProgress.selectedClass = Dungeon.hero.heroClass;
+                GamesInProgress.curSlot = GamesInProgress.firstEmpty();
+                ShatteredPixelDungeon.switchScene(HeroSelectScene.class);
+            }
 
-		Banner gameOver = new Banner( BannerSprites.get( BannerSprites.Type.GAME_OVER ) );
-		gameOver.show( 0x000000, 2f );
-		scene.showBanner( gameOver );
+            @Override
+            public void update() {
+                this.alpha((float)Math.pow(gameOver.am, 2.0));
+                super.update();
+            }
+        };
+        restart.icon(Icons.get(Icons.ENTER));
+        restart.alpha(0.0f);
+        restart.camera = uiCamera;
+        float offset = Camera.main.centerOffset.y;
+        restart.setSize(Math.max(80.0f, restart.reqWidth()), 20.0f);
+        restart.setPos(GameScene.align(uiCamera, ((float)restart.camera.width - restart.width()) / 2.0f), GameScene.align(uiCamera, ((float)restart.camera.height - restart.height()) / 2.0f + 8.0f - offset));
+        scene.add(restart);
+        StyledButton menu = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(WndKeyBindings.class, "menu", new Object[0]), 9){
 
-		StyledButton restart = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(StartScene.class, "new"), 9){
-			@Override
-			protected void onClick() {
-				GamesInProgress.selectedClass = Dungeon.hero.heroClass;
-				GamesInProgress.curSlot = GamesInProgress.firstEmpty();
-				ShatteredPixelDungeon.switchScene(HeroSelectScene.class);
-			}
+            @Override
+            protected void onClick() {
+                GameScene.show(new WndGame());
+            }
 
-			@Override
-			public void update() {
-				alpha((float)Math.pow(gameOver.am, 2));
-				super.update();
-			}
-		};
-		restart.icon(Icons.get(Icons.ENTER));
-		restart.alpha(0);
-		restart.camera = uiCamera;
-		float offset = Camera.main.centerOffset.y;
-		restart.setSize(Math.max(80, restart.reqWidth()), 20);
-		restart.setPos(
-				align(uiCamera, (restart.camera.width - restart.width()) / 2),
-				align(uiCamera, (restart.camera.height - restart.height()) / 2 + 8 - offset)
-		);
-		scene.add(restart);
+            @Override
+            public void update() {
+                this.alpha((float)Math.pow(gameOver.am, 2.0));
+                super.update();
+            }
+        };
+        menu.icon(Icons.get(Icons.PREFS));
+        menu.alpha(0.0f);
+        menu.camera = uiCamera;
+        menu.setSize(Math.max(80.0f, menu.reqWidth()), 20.0f);
+        menu.setPos(GameScene.align(uiCamera, ((float)menu.camera.width - menu.width()) / 2.0f), restart.bottom() + 2.0f);
+        scene.add(menu);
+    }
 
-		StyledButton menu = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(WndKeyBindings.class, "menu"), 9){
-			@Override
-			protected void onClick() {
-				GameScene.show(new WndGame());
-			}
+    public static void bossSlain() {
+        if (Dungeon.hero.isAlive()) {
+            Banner bossSlain = new Banner(BannerSprites.get(BannerSprites.Type.BOSS_SLAIN));
+            bossSlain.show(0xFFFFFF, 0.3f, 5.0f);
+            scene.showBanner(bossSlain);
+            Sample.INSTANCE.play("sounds/boss.mp3");
+        }
+    }
 
-			@Override
-			public void update() {
-				alpha((float)Math.pow(gameOver.am, 2));
-				super.update();
-			}
-		};
-		menu.icon(Icons.get(Icons.PREFS));
-		menu.alpha(0);
-		menu.camera = uiCamera;
-		menu.setSize(Math.max(80, menu.reqWidth()), 20);
-		menu.setPos(
-				align(uiCamera, (menu.camera.width - menu.width()) / 2),
-				restart.bottom() + 2
-		);
-		scene.add(menu);
-	}
-	
-	public static void bossSlain() {
-		if (Dungeon.hero.isAlive()) {
-			Banner bossSlain = new Banner( BannerSprites.get( BannerSprites.Type.BOSS_SLAIN ) );
-			bossSlain.show( 0xFFFFFF, 0.3f, 5f );
-			scene.showBanner( bossSlain );
-			
-			Sample.INSTANCE.play( Assets.Sounds.BOSS );
-		}
-	}
-	
-	public static void handleCell( int cell ) {
-		cellSelector.select( cell, PointerEvent.LEFT );
-	}
-	
-	public static void selectCell( CellSelector.Listener listener ) {
-		if (cellSelector.listener != null && cellSelector.listener != defaultCellListener){
-			cellSelector.listener.onSelect(null);
-		}
-		cellSelector.listener = listener;
-		cellSelector.enabled = Dungeon.hero.ready;
-		if (scene != null) {
-			scene.prompt(listener.prompt());
-		}
-	}
-	
-	public static boolean cancelCellSelector() {
-		if (cellSelector.listener != null && cellSelector.listener != defaultCellListener) {
-			cellSelector.resetKeyHold();
-			cellSelector.cancel();
-			return true;
-		} else {
-			return false;
-		}
-	}
-	
-	public static WndBag selectItem( WndBag.ItemSelector listener ) {
-		cancel();
+    public static void handleCell(int cell) {
+        cellSelector.select(cell, 0);
+    }
 
-		if (scene != null) {
-			//TODO can the inventory pane work in these cases? bad to fallback to mobile window
-			if (scene.inventory != null && scene.inventory.visible && !showingWindow()){
-				scene.inventory.setSelector(listener);
-				return null;
-			} else {
-				WndBag wnd = WndBag.getBag( listener );
-				show(wnd);
-				return wnd;
-			}
-		}
+    public static void selectCell(CellSelector.Listener listener) {
+        if (GameScene.cellSelector.listener != null && GameScene.cellSelector.listener != defaultCellListener) {
+            GameScene.cellSelector.listener.onSelect(null);
+        }
+        GameScene.cellSelector.listener = listener;
+        GameScene.cellSelector.enabled = Dungeon.hero.ready;
+        if (scene != null) {
+            scene.prompt(listener.prompt());
+        }
+    }
 
-		return null;
-	}
+    public static boolean cancelCellSelector() {
+        if (GameScene.cellSelector.listener != null && GameScene.cellSelector.listener != defaultCellListener) {
+            cellSelector.resetKeyHold();
+            cellSelector.cancel();
+            return true;
+        }
+        return false;
+    }
 
-	//logic for preserving inventory selection windows on scene reset (e.g. via auto-rotate)
-	private static WndBag.ItemSelector savedSelector;
+    public static WndBag selectItem(WndBag.ItemSelector listener) {
+        GameScene.cancel();
+        if (scene != null) {
+            if (GameScene.scene.inventory != null && GameScene.scene.inventory.visible && !GameScene.showingWindow()) {
+                GameScene.scene.inventory.setSelector(listener);
+                return null;
+            }
+            WndBag wnd = WndBag.getBag(listener);
+            GameScene.show(wnd);
+            return wnd;
+        }
+        return null;
+    }
 
-	@Override
-	public synchronized void saveWindows() {
-		if (members == null) return;
+    @Override
+    public synchronized void saveWindows() {
+        if (this.members == null) {
+            return;
+        }
+        super.saveWindows();
+        if (scene != null && GameScene.scene.inventory != null && GameScene.scene.inventory.getSelector() != null) {
+            savedSelector = GameScene.scene.inventory.getSelector();
+        } else {
+            for (Gizmo g : this.members.toArray(new Gizmo[0])) {
+                if (g instanceof WndBag) {
+                    savedSelector = ((WndBag)g).getSelector();
+                    continue;
+                }
+                if (g instanceof InventoryScroll.WndConfirmCancel) {
+                    savedSelector = ((InventoryScroll.WndConfirmCancel)g).getItemSelector();
+                    continue;
+                }
+                if (!(g instanceof WndUpgrade)) continue;
+                savedSelector = ((WndUpgrade)g).getItemSelector();
+            }
+        }
+    }
 
-		super.saveWindows();
-		if (scene != null && scene.inventory != null && scene.inventory.getSelector() != null){
-			savedSelector = scene.inventory.getSelector();
-		} else {
-			for (Gizmo g : members.toArray(new Gizmo[0])){
-				if (g instanceof WndBag){
-					savedSelector = ((WndBag) g).getSelector();
-				//also keeps selector active over inventory scroll cancel and upgrade window
-				} else if (g instanceof InventoryScroll.WndConfirmCancel){
-					savedSelector = ((InventoryScroll.WndConfirmCancel) g).getItemSelector();
-				} else if (g instanceof WndUpgrade){
-					savedSelector = ((WndUpgrade) g).getItemSelector();
-				}
-			}
-		}
-	}
+    @Override
+    public synchronized void restoreWindows() {
+        super.restoreWindows();
+        if (savedSelector != null) {
+            if (scene != null && GameScene.scene.inventory != null) {
+                GameScene.scene.inventory.setSelector(savedSelector);
+            } else {
+                this.addToFront(new WndBag(Dungeon.hero.belongings.backpack, savedSelector));
+            }
+            savedSelector = null;
+        }
+    }
 
-	@Override
-	public synchronized void restoreWindows() {
-		super.restoreWindows();
-		if (savedSelector != null){
-			if (scene != null && scene.inventory != null){
-				scene.inventory.setSelector(savedSelector);
-			} else {
-				addToFront(new WndBag(Dungeon.hero.belongings.backpack, savedSelector));
-			}
-			savedSelector = null;
-		}
-	}
+    public static boolean cancel() {
+        cellSelector.resetKeyHold();
+        if (Dungeon.hero != null && (Dungeon.hero.curAction != null || Dungeon.hero.resting)) {
+            Dungeon.hero.curAction = null;
+            Dungeon.hero.resting = false;
+            return true;
+        }
+        return GameScene.cancelCellSelector();
+    }
 
-	public static boolean cancel() {
-		cellSelector.resetKeyHold();
-		if (Dungeon.hero != null && (Dungeon.hero.curAction != null || Dungeon.hero.resting)) {
-			
-			Dungeon.hero.curAction = null;
-			Dungeon.hero.resting = false;
-			return true;
-			
-		} else {
-			
-			return cancelCellSelector();
-			
-		}
-	}
-	
-	public static void ready() {
-		selectCell( defaultCellListener );
-		QuickSlotButton.cancel();
-		InventoryPane.cancelTargeting();
-		if (scene != null && scene.toolbar != null) scene.toolbar.examining = false;
-		if (tagDisappeared) {
-			tagDisappeared = false;
-			updateTags = true;
-		}
-	}
-	
-	public static void checkKeyHold(){
-		cellSelector.processKeyHold();
-	}
-	
-	public static void resetKeyHold(){
-		cellSelector.resetKeyHold();
-	}
+    public static void ready() {
+        GameScene.selectCell(defaultCellListener);
+        QuickSlotButton.cancel();
+        InventoryPane.cancelTargeting();
+        if (scene != null && GameScene.scene.toolbar != null) {
+            GameScene.scene.toolbar.examining = false;
+        }
+        if (tagDisappeared) {
+            tagDisappeared = false;
+            updateTags = true;
+        }
+    }
 
-	public static void examineCell( Integer cell ) {
-		if (cell == null
-				|| cell < 0
-				|| cell > Dungeon.level.length()
-				|| (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell])) {
-			return;
-		}
+    public static void checkKeyHold() {
+        cellSelector.processKeyHold();
+    }
 
-		ArrayList<Object> objects = getObjectsAtCell(cell);
+    public static void resetKeyHold() {
+        cellSelector.resetKeyHold();
+    }
 
-		if (objects.isEmpty()) {
-			GameScene.show(new WndInfoCell(cell));
-		} else if (objects.size() == 1){
-			examineObject(objects.get(0));
-		} else {
-			String[] names = getObjectNames(objects).toArray(new String[0]);
+    public static void examineCell(Integer cell) {
+        if (cell == null || cell < 0 || cell > Dungeon.level.length() || !Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]) {
+            return;
+        }
+        final ArrayList<Object> objects = GameScene.getObjectsAtCell(cell);
+        if (objects.isEmpty()) {
+            GameScene.show(new WndInfoCell(cell));
+        } else if (objects.size() == 1) {
+            GameScene.examineObject(objects.get(0));
+        } else {
+            String[] names = GameScene.getObjectNames(objects).toArray(new String[0]);
+            GameScene.show(new WndOptions(Icons.get(Icons.INFO), Messages.get(GameScene.class, "choose_examine", new Object[0]), Messages.get(GameScene.class, "multiple_examine", new Object[0]), names){
 
-			GameScene.show(new WndOptions(Icons.get(Icons.INFO),
-					Messages.get(GameScene.class, "choose_examine"),
-					Messages.get(GameScene.class, "multiple_examine"),
-					names){
-				@Override
-				protected void onSelect(int index) {
-					examineObject(objects.get(index));
-				}
-			});
+                @Override
+                protected void onSelect(int index) {
+                    GameScene.examineObject(objects.get(index));
+                }
+            });
+        }
+    }
 
-		}
-	}
+    private static ArrayList<Object> getObjectsAtCell(int cell) {
+        Trap trap;
+        Plant plant;
+        Heap heap;
+        ArrayList<Object> objects = new ArrayList<Object>();
+        Char ch = Actor.findChar(cell);
+        if (ch != null && ch != Dungeon.hero && (Dungeon.level.heroFOV[cell] || Char.hasProp(ch, Char.Property.OBJECT))) {
+            objects.add(ch);
+        }
+        if ((heap = (Heap)Dungeon.level.heaps.get(cell)) != null && heap.seen) {
+            objects.add(heap);
+        }
+        if ((plant = (Plant)Dungeon.level.plants.get(cell)) != null) {
+            objects.add(plant);
+        }
+        if (cell == Dungeon.hero.pos) {
+            objects.add(Dungeon.hero);
+        }
+        if ((trap = (Trap)Dungeon.level.traps.get(cell)) != null && trap.visible) {
+            objects.add(trap);
+        }
+        return objects;
+    }
 
-	private static ArrayList<Object> getObjectsAtCell( int cell ){
-		ArrayList<Object> objects = new ArrayList<>();
+    private static ArrayList<String> getObjectNames(ArrayList<Object> objects) {
+        ArrayList<String> names = new ArrayList<String>();
+        for (Object obj : objects) {
+            if (obj instanceof Hero) {
+                names.add(((Hero)obj).className().toUpperCase(Locale.ENGLISH));
+                continue;
+            }
+            if (obj instanceof Mob) {
+                names.add(Messages.titleCase(((Mob)obj).name()));
+                continue;
+            }
+            if (obj instanceof Heap) {
+                names.add(Messages.titleCase(((Heap)obj).title()));
+                continue;
+            }
+            if (obj instanceof Plant) {
+                names.add(Messages.titleCase(((Plant)obj).name()));
+                continue;
+            }
+            if (!(obj instanceof Trap)) continue;
+            names.add(Messages.titleCase(((Trap)obj).name()));
+        }
+        return names;
+    }
 
-		Char ch = Actor.findChar(cell);
-		if (ch != null && ch != Dungeon.hero){
-			if (Dungeon.level.heroFOV[cell] || Char.hasProp(ch, Char.Property.OBJECT)){
-				objects.add(ch);
-			}
-		}
+    public static void examineObject(Object o) {
+        if (o == Dungeon.hero) {
+            GameScene.show(new WndHero());
+        } else if (o instanceof Mob && ((Mob)o).isActive()) {
+            GameScene.show(new WndInfoMob((Mob)o));
+            if (o instanceof Snake && !Document.ADVENTURERS_GUIDE.isPageRead("Surprise_Attacks")) {
+                GameScene.flashForDocument(Document.ADVENTURERS_GUIDE, "Surprise_Attacks");
+            }
+        } else if (o instanceof Heap && !((Heap)o).isEmpty()) {
+            GameScene.show(new WndInfoItem((Heap)o));
+        } else if (o instanceof Plant) {
+            GameScene.show(new WndInfoPlant((Plant)o));
+            Bestiary.setSeen(o.getClass());
+        } else if (o instanceof Trap) {
+            GameScene.show(new WndInfoTrap((Trap)o));
+            Bestiary.setSeen(o.getClass());
+        } else {
+            GameScene.show(new WndMessage(Messages.get(GameScene.class, "dont_know", new Object[0])));
+        }
+    }
 
-		Heap heap = Dungeon.level.heaps.get(cell);
-		if (heap != null && heap.seen) objects.add(heap);
+    static {
+        worldFogDirty = false;
+        worldFogFull = true;
+        invVisible = true;
+        updateItemDisplays = false;
+        tagDisappeared = false;
+        updateTags = false;
+        waterOfs = 0.0f;
+        lastOffset = null;
+        defaultCellListener = new CellSelector.Listener(){
 
-		Plant plant = Dungeon.level.plants.get( cell );
-		if (plant != null) objects.add(plant);
+            @Override
+            public void onSelect(Integer cell) {
+                if (Dungeon.hero.handle(cell)) {
+                    Dungeon.hero.next();
+                }
+            }
 
-		if (cell == Dungeon.hero.pos) {
-			objects.add(Dungeon.hero);
-		}
+            @Override
+            public void onRightClick(final Integer cell) {
+                if (cell == null || cell < 0 || cell > Dungeon.level.length() || !Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]) {
+                    return;
+                }
+                final ArrayList<Object> objects = GameScene.getObjectsAtCell(cell);
+                ArrayList<String> textLines = GameScene.getObjectNames(objects);
+                String title = null;
+                Image image = null;
+                if (objects.isEmpty()) {
+                    title = WndInfoCell.cellName(cell);
+                    image = WndInfoCell.cellImage(cell);
+                } else if (objects.size() > 1) {
+                    title = Messages.get(GameScene.class, "multiple", new Object[0]);
+                    image = Icons.get(Icons.INFO);
+                } else if (objects.get(0) instanceof Hero) {
+                    title = textLines.remove(0);
+                    image = HeroSprite.avatar((Hero)objects.get(0));
+                } else if (objects.get(0) instanceof Mob) {
+                    title = textLines.remove(0);
+                    image = ((Mob)objects.get(0)).sprite();
+                } else if (objects.get(0) instanceof Heap) {
+                    title = textLines.remove(0);
+                    image = new ItemSprite((Heap)objects.get(0));
+                } else if (objects.get(0) instanceof Plant) {
+                    title = textLines.remove(0);
+                    image = TerrainFeaturesTilemap.tile(cell, Dungeon.level.map[cell]);
+                } else if (objects.get(0) instanceof Trap) {
+                    title = textLines.remove(0);
+                    image = TerrainFeaturesTilemap.tile(cell, Dungeon.level.map[cell]);
+                }
+                if (objects.isEmpty()) {
+                    textLines.add(0, Messages.get(GameScene.class, "go_here", new Object[0]));
+                } else if (objects.get(0) instanceof Hero) {
+                    textLines.add(0, Messages.get(GameScene.class, "cancel", new Object[0]));
+                } else if (objects.get(0) instanceof Mob) {
+                    if (((Mob)objects.get((int)0)).alignment != Char.Alignment.ENEMY) {
+                        textLines.add(0, Messages.get(GameScene.class, "interact", new Object[0]));
+                    } else {
+                        textLines.add(0, Messages.get(GameScene.class, "attack", new Object[0]));
+                    }
+                } else if (objects.get(0) instanceof Heap) {
+                    switch (((Heap)objects.get((int)0)).type) {
+                        case HEAP: {
+                            textLines.add(0, Messages.get(GameScene.class, "pick_up", new Object[0]));
+                            break;
+                        }
+                        case FOR_SALE: {
+                            textLines.add(0, Messages.get(GameScene.class, "purchase", new Object[0]));
+                            break;
+                        }
+                        default: {
+                            textLines.add(0, Messages.get(GameScene.class, "interact", new Object[0]));
+                            break;
+                        }
+                    }
+                } else if (objects.get(0) instanceof Plant) {
+                    textLines.add(0, Messages.get(GameScene.class, "trample", new Object[0]));
+                } else if (objects.get(0) instanceof Trap) {
+                    textLines.add(0, Messages.get(GameScene.class, "interact", new Object[0]));
+                }
+                if (objects.size() > 1) {
+                    textLines.add(0, "_" + textLines.remove(0) + ":_ " + textLines.get(0));
+                    for (int i = 1; i < textLines.size(); ++i) {
+                        textLines.add(i, "_" + Messages.get(GameScene.class, "examine", new Object[0]) + ":_ " + textLines.remove(i));
+                    }
+                } else {
+                    textLines.add(0, "_" + textLines.remove(0) + "_");
+                    textLines.add(1, "_" + Messages.get(GameScene.class, "examine", new Object[0]) + "_");
+                }
+                RightClickMenu menu = new RightClickMenu(image, title, textLines.toArray(new String[0])){
 
-		Trap trap = Dungeon.level.traps.get( cell );
-		if (trap != null && trap.visible) objects.add(trap);
+                    @Override
+                    public void onSelect(int index) {
+                        if (index == 0) {
+                            GameScene.handleCell(cell);
+                        } else if (objects.size() == 0) {
+                            GameScene.show(new WndInfoCell(cell));
+                        } else {
+                            GameScene.examineObject(objects.get(index - 1));
+                        }
+                    }
+                };
+                scene.addToFront(menu);
+                menu.camera = PixelScene.uiCamera;
+                PointF mousePos = PointerEvent.currentHoverPos();
+                mousePos = menu.camera.screenToCamera((int)mousePos.x, (int)mousePos.y);
+                menu.setPos(mousePos.x - 3.0f, mousePos.y - 3.0f);
+            }
 
-		return objects;
-	}
-
-	private static ArrayList<String> getObjectNames( ArrayList<Object> objects ){
-		ArrayList<String> names = new ArrayList<>();
-		for (Object obj : objects){
-			if (obj instanceof Hero)        names.add(((Hero) obj).className().toUpperCase(Locale.ENGLISH));
-			else if (obj instanceof Mob)    names.add(Messages.titleCase( ((Mob)obj).name() ));
-			else if (obj instanceof Heap)   names.add(Messages.titleCase( ((Heap)obj).title() ));
-			else if (obj instanceof Plant)  names.add(Messages.titleCase( ((Plant) obj).name() ));
-			else if (obj instanceof Trap)   names.add(Messages.titleCase( ((Trap) obj).name() ));
-		}
-		return names;
-	}
-
-	public static void examineObject(Object o){
-		if (o == Dungeon.hero){
-			GameScene.show( new WndHero() );
-		} else if ( o instanceof Mob && ((Mob) o).isActive() ){
-			GameScene.show(new WndInfoMob((Mob) o));
-			if (o instanceof Snake && !Document.ADVENTURERS_GUIDE.isPageRead(Document.GUIDE_SURPRISE_ATKS)){
-				GameScene.flashForDocument(Document.ADVENTURERS_GUIDE, Document.GUIDE_SURPRISE_ATKS);
-			}
-		} else if ( o instanceof Heap && !((Heap) o).isEmpty() ){
-			GameScene.show(new WndInfoItem((Heap)o));
-		} else if ( o instanceof Plant ){
-			GameScene.show( new WndInfoPlant((Plant) o) );
-			//plants can be harmful to trample, so let the player ID just by examine
-			Bestiary.setSeen(o.getClass());
-		} else if ( o instanceof Trap ){
-			GameScene.show( new WndInfoTrap((Trap) o));
-			//traps are often harmful to trigger, so let the player ID just by examine
-			Bestiary.setSeen(o.getClass());
-		} else {
-			GameScene.show( new WndMessage( Messages.get(GameScene.class, "dont_know") ) ) ;
-		}
-	}
-
-	
-	private static final CellSelector.Listener defaultCellListener = new CellSelector.Listener() {
-		@Override
-		public void onSelect( Integer cell ) {
-			if (Dungeon.hero.handle( cell )) {
-				Dungeon.hero.next();
-			}
-		}
-
-		@Override
-		public void onRightClick(Integer cell) {
-			if (cell == null
-					|| cell < 0
-					|| cell > Dungeon.level.length()
-					|| (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell])) {
-				return;
-			}
-
-			ArrayList<Object> objects = getObjectsAtCell(cell);
-			ArrayList<String> textLines = getObjectNames(objects);
-
-			//determine title and image
-			String title = null;
-			Image image = null;
-			if (objects.isEmpty()) {
-				title = WndInfoCell.cellName(cell);
-				image = WndInfoCell.cellImage(cell);
-			} else if (objects.size() > 1){
-				title = Messages.get(GameScene.class, "multiple");
-				image = Icons.get(Icons.INFO);
-			} else if (objects.get(0) instanceof Hero) {
-				title = textLines.remove(0);
-				image = HeroSprite.avatar((Hero) objects.get(0));
-			} else if (objects.get(0) instanceof Mob) {
-				title = textLines.remove(0);
-				image = ((Mob) objects.get(0)).sprite();
-			} else if (objects.get(0) instanceof Heap) {
-				title = textLines.remove(0);
-				image = new ItemSprite((Heap) objects.get(0));
-			} else if (objects.get(0) instanceof Plant) {
-				title = textLines.remove(0);
-				image = TerrainFeaturesTilemap.tile(cell, Dungeon.level.map[cell]);
-			} else if (objects.get(0) instanceof Trap) {
-				title = textLines.remove(0);
-				image = TerrainFeaturesTilemap.tile(cell, Dungeon.level.map[cell]);
-			}
-
-			//determine first text line
-			if (objects.isEmpty()) {
-				textLines.add(0, Messages.get(GameScene.class, "go_here"));
-			} else if (objects.get(0) instanceof Hero) {
-				textLines.add(0, Messages.get(GameScene.class, "cancel"));
-			} else if (objects.get(0) instanceof Mob) {
-				if (((Mob) objects.get(0)).alignment != Char.Alignment.ENEMY) {
-					textLines.add(0, Messages.get(GameScene.class, "interact"));
-				} else {
-					textLines.add(0, Messages.get(GameScene.class, "attack"));
-				}
-			} else if (objects.get(0) instanceof Heap) {
-				switch (((Heap) objects.get(0)).type) {
-					case HEAP:
-						textLines.add(0, Messages.get(GameScene.class, "pick_up"));
-						break;
-					case FOR_SALE:
-						textLines.add(0, Messages.get(GameScene.class, "purchase"));
-						break;
-					default:
-						textLines.add(0, Messages.get(GameScene.class, "interact"));
-						break;
-				}
-			} else if (objects.get(0) instanceof Plant) {
-				textLines.add(0, Messages.get(GameScene.class, "trample"));
-			} else if (objects.get(0) instanceof Trap) {
-				textLines.add(0, Messages.get(GameScene.class, "interact"));
-			}
-
-			//final text formatting
-			if (objects.size() > 1){
-				textLines.add(0, "_" + textLines.remove(0) + ":_ " + textLines.get(0));
-				for (int i = 1; i < textLines.size(); i++){
-					textLines.add(i, "_" + Messages.get(GameScene.class, "examine") + ":_ " + textLines.remove(i));
-				}
-			} else {
-				textLines.add(0, "_" + textLines.remove(0) + "_");
-				textLines.add(1, "_" + Messages.get(GameScene.class, "examine") + "_");
-			}
-
-			RightClickMenu menu = new RightClickMenu(image,
-					title,
-					textLines.toArray(new String[0])){
-				@Override
-				public void onSelect(int index) {
-					if (index == 0){
-						handleCell(cell);
-					} else {
-						if (objects.size() == 0){
-							GameScene.show(new WndInfoCell(cell));
-						} else {
-							examineObject(objects.get(index-1));
-						}
-					}
-				}
-			};
-			scene.addToFront(menu);
-			menu.camera = PixelScene.uiCamera;
-			PointF mousePos = PointerEvent.currentHoverPos();
-			mousePos = menu.camera.screenToCamera((int)mousePos.x, (int)mousePos.y);
-			menu.setPos(mousePos.x-3, mousePos.y-3);
-
-		}
-
-		@Override
-		public String prompt() {
-			return null;
-		}
-	};
+            @Override
+            public String prompt() {
+                return null;
+            }
+        };
+    }
 }
-

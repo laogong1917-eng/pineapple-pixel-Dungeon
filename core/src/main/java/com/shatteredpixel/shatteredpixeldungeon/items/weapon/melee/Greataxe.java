@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
+
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -56,7 +58,7 @@ public class Greataxe extends MeleeWeapon {
 		if (masteryPotionBonus){
 			req -= 2;
 		}
-		return req;
+		return Mahoraga.strengthRequirement(this, req);
 	}
 
 	@Override

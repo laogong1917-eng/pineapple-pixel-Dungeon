@@ -23,7 +23,9 @@ package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -130,6 +132,16 @@ public class WandOfBlastWave extends DamageWand {
 		if (dist <= 0
 				|| ch.rooted
 				|| ch.properties().contains(Char.Property.IMMOVABLE)) return;
+
+		if (Dungeon.isChallenged(Challenges.MAHORAGA)){
+			int level = Mahoraga.adaptKnockback(ch);
+			if (level >= 100) return;
+			if (level > 0){
+				dist = Math.max(0, Math.round(dist * (1f - level / 100f)));
+				collided = dist == trajectory.dist;
+				if (dist <= 0) return;
+			}
+		}
 
 		//large characters cannot be moved into non-open space
 		if (Char.hasProp(ch, Char.Property.LARGE)) {

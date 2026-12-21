@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
+
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -60,7 +62,7 @@ public class Pickaxe extends MeleeWeapon {
 
 	@Override
 	public int STRReq(int lvl) {
-		return super.STRReq(lvl) + 2; //tier 3 strength requirement with tier 2 damage stats
+		return Mahoraga.strengthRequirement(this, super.STRReq(lvl) + 2); //tier 3 strength requirement with tier 2 damage stats
 	}
 
 	@Override

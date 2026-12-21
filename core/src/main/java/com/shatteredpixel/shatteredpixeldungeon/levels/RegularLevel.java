@@ -133,10 +133,6 @@ public abstract class RegularLevel extends Level {
 		if (feeling == Feeling.LARGE){
 			standards = (int)Math.ceil(standards * 1.5f);
 		}
-		//营地出击区域：连续大世界，房间数再翻倍
-		if (Dungeon.branch == 0 && Zone.byDepth(Dungeon.depth) != null) {
-			standards = (int)Math.ceil(standards * 2.0f);
-		}
 		for (int i = 0; i < standards; i++) {
 			StandardRoom s;
 			do {
@@ -210,10 +206,6 @@ public abstract class RegularLevel extends Level {
 	
 	@Override
 	public int mobLimit() {
-		//出击区域是荒野，怪要稀疏
-		if (Dungeon.branch == 0 && Zone.byDepth(Dungeon.depth) != null) {
-			return 12 + Zone.byDepth(Dungeon.depth).danger() * 2;
-		}
 		if (Dungeon.depth <= 1){
 			if (!Statistics.amuletObtained) return 0;
 			else                            return 10;

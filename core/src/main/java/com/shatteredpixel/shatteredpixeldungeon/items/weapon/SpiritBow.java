@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
+
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -182,7 +184,7 @@ public class SpiritBow extends Weapon {
 	
 	@Override
 	public int STRReq(int lvl) {
-		return STRReq(1, lvl); //tier 1
+		return Mahoraga.strengthRequirement(this, STRReq(1, lvl)); //tier 1
 	}
 	
 	@Override
@@ -303,6 +305,11 @@ public class SpiritBow extends Weapon {
 		@Override
 		public ArrayList<String> actions(Hero hero) {
 			return new ArrayList<>();
+		}
+
+		@Override
+		public String name(){
+			return SpiritBow.this.name();
 		}
 
 		@Override

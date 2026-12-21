@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Mahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
@@ -64,7 +65,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Surprise;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Wound;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
-import com.shatteredpixel.shatteredpixeldungeon.hanzi.HanziLoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband;
@@ -716,8 +716,16 @@ public abstract class Mob extends Char {
 	
 	public void setTargetWorld(int wx, int wy) {
 		worldTargetX = wx; worldTargetY = wy;
-		target = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel
-				? ((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).localOf(wx, wy) : -1;
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) {
+			target = ((com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel) Dungeon.level).localOf(wx, wy);
+		} else if (Dungeon.level != null) {
+			//normal dungeon: world coords are just level coords
+			int w = Dungeon.level.width();
+			int local = wx + wy * w;
+			target = (wx >= 0 && wy >= 0 && wx < w && local >= 0 && local < Dungeon.level.length()) ? local : -1;
+		} else {
+			target = -1;
+		}
 	}
 
 	public void refreshWorldTarget() {
@@ -1124,12 +1132,6 @@ public abstract class Mob extends Char {
 	}
 	
 	public void rollToDropLoot(){
-		//汉字地牢挑战：敌对目标固定掉落一个随机汉字，不再掉落常规物品
-		if (HanziLoot.active()) {
-			Dungeon.level.drop(HanziLoot.randomLoot(), pos).sprite.drop();
-			return;
-		}
-
 		if (Dungeon.hero.lvl > maxLvl + 2) return;
 
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);
@@ -1229,6 +1231,8 @@ public abstract class Mob extends Char {
 		for (Buff b : buffs(ChampionEnemy.class)){
 			desc += "\n\n_" + Messages.titleCase(b.name()) + "_\n" + b.desc();
 		}
+
+		desc += Mahoraga.status(this);
 
 		return desc;
 	}

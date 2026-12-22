@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
@@ -107,6 +108,26 @@ public class TransmutationTable extends Item {
 
 	public ArrayList<Item> learnedItems(){
 		return new ArrayList<>(learned);
+	}
+
+	/** All items the hero owns, including equipped items and items nested in bags. */
+	public static ArrayList<Item> allItems( Hero hero, boolean includeNestedBags ){
+		ArrayList<Item> items = new ArrayList<>();
+		if (hero == null || hero.belongings == null) return items;
+		for (Item item : hero.belongings){
+			items.add(item);
+			if (includeNestedBags && item instanceof Bag){
+				collectBagItems((Bag)item, items);
+			}
+		}
+		return items;
+	}
+
+	private static void collectBagItems( Bag bag, ArrayList<Item> items ){
+		for (Item item : new ArrayList<>(bag.items)){
+			items.add(item);
+			if (item instanceof Bag) collectBagItems((Bag)item, items);
+		}
 	}
 
 	public int costOf( Item prototype ){
@@ -230,7 +251,8 @@ public class TransmutationTable extends Item {
 	}
 
 	private String learnedKey( Item item ){
-		return item.getClass().getName() + ":" + item.level();
+		// Charge state matters: a half-charged wand is a distinct learned entry.
+		return item.getClass().getName() + ":" + item.level() + ":" + item.status();
 	}
 
 	/**

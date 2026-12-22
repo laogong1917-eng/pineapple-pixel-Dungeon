@@ -22,7 +22,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -152,8 +154,10 @@ public class WndTransmutationTable extends Window {
 		} else {
 			outputButton.icon(new ItemSprite(selected));
 			outputButton.enable(true);
+			String selectedName = selected.name();
+			if (selected.status() != null) selectedName += "  (" + selected.status() + ")";
 			selectedText.text(Messages.get(TransmutationTable.class, "selected_item",
-					selected.name(), table.costOf(selected)));
+					selectedName, table.costOf(selected)));
 			selectedText.setPos(32, 40);
 		}
 
@@ -170,11 +174,9 @@ public class WndTransmutationTable extends Window {
 		learnedGrid.setRect(2, LEARNED_GRID_Y, WIDTH - 4, LEARNED_GRID_H);
 
 		inventoryGrid.clear();
-		if (Dungeon.hero != null){
-			for (Item item : Dungeon.hero.belongings.backpack.items){
-				if (item instanceof TransmutationTable) continue;
-				inventoryGrid.addItem(new InventoryItem(item));
-			}
+		for (Item item : TransmutationTable.allItems(Dungeon.hero, true)){
+			if (item instanceof TransmutationTable) continue;
+			inventoryGrid.addItem(new InventoryItem(item));
 		}
 		inventoryGrid.setRect(2, INVENTORY_GRID_Y, WIDTH - 4, INVENTORY_GRID_H);
 	}
@@ -184,6 +186,11 @@ public class WndTransmutationTable extends Window {
 			@Override
 			public String textPrompt(){
 				return Messages.get(TransmutationTable.class, "select_item");
+			}
+
+			@Override
+			public Class<? extends Bag> preferredBag(){
+				return Belongings.Backpack.class;
 			}
 
 			@Override

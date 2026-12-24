@@ -923,7 +923,10 @@ public abstract class Char extends Actor {
 		//Mahoraga challenge: both the hero and monsters adapt to repeated damage types.
 		float mahoragaResist = 1f;
 		float mahoragaAttack = 1f;
-		if (Dungeon.isChallenged(Challenges.MAHORAGA) && dmg > 0){
+		// KingDamager is the scripted shield damage that advances Dwarf King's second phase.
+		// Adapting to it can reduce it to zero and permanently stall the boss.
+		if (Dungeon.isChallenged(Challenges.MAHORAGA) && dmg > 0
+				&& !(src instanceof DwarfKing.KingDamager)){
 			if (Mahoraga.isActive(this)){
 				Mahoraga mahoraga = buff(Mahoraga.class);
 				if (mahoraga == null) mahoraga = Buff.affect(this, Mahoraga.class);

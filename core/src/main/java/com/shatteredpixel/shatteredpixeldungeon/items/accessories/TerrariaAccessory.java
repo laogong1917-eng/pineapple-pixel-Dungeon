@@ -25,10 +25,14 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
+
+import java.util.ArrayList;
 
 import java.util.Locale;
 
@@ -69,6 +73,9 @@ public class TerrariaAccessory extends Item {
 	private static final String KEY = "accessory";
 	private Def def;
 
+	public static final String AC_EQUIP = EquipableItem.AC_EQUIP;
+	public static final String AC_UNEQUIP = EquipableItem.AC_UNEQUIP;
+
 	{
 		unique = true;
 		levelKnown = true;
@@ -104,6 +111,43 @@ public class TerrariaAccessory extends Item {
 	public String desc(){
 		if (def == null) return super.desc();
 		return Messages.get("items.terrariaaccessory." + def.key + ".desc");
+	}
+
+	@Override
+	public ArrayList<String> actions( Hero hero ){
+		ArrayList<String> actions = super.actions(hero);
+		actions.add(isEquipped(hero) ? AC_UNEQUIP : AC_EQUIP);
+		return actions;
+	}
+
+	@Override
+	public String actionName( String action, Hero hero ){
+		if (AC_EQUIP.equals(action)) return Messages.get("items.terrariaaccessory.ac_equip");
+		if (AC_UNEQUIP.equals(action)) return Messages.get("items.terrariaaccessory.ac_unequip");
+		return super.actionName(action, hero);
+	}
+
+	@Override
+	public void execute( Hero hero, String action ){
+		if (AC_EQUIP.equals(action)){
+			super.execute(hero, action);
+			if (equip(hero)){
+				hero.spendAndNext(1f);
+			} else {
+				GLog.w(Messages.get("items.terrariaaccessory.no_slot"));
+			}
+			return;
+		}
+		if (AC_UNEQUIP.equals(action)){
+			super.execute(hero, action);
+			if (unequip(hero)){
+				hero.spendAndNext(1f);
+			} else {
+				GLog.w(Messages.get("items.terrariaaccessory.backpack_full"));
+			}
+			return;
+		}
+		super.execute(hero, action);
 	}
 
 	@Override
@@ -176,7 +220,7 @@ public class TerrariaAccessory extends Item {
 	public String info(){
 		String stats = statsDesc();
 		if (stats.length() == 0) return super.info();
-		return super.info() + "\n\n" + Messages.get(this, "effects_label") + "\n" + stats;
+		return super.info() + "\n\n" + Messages.get("items.terrariaaccessory.effects_label") + "\n" + stats;
 	}
 
 	public String statsDesc(){
@@ -185,12 +229,12 @@ public class TerrariaAccessory extends Item {
 		for (Mod mod : def.mods){
 			if (sb.length() > 0) sb.append('\n');
 			if (mod.effect == Effect.KNOCKBACK_IMMUNE){
-				sb.append(Messages.get(this, "effect_knockback_immune"));
+				sb.append(Messages.get("items.terrariaaccessory.effect_knockback_immune"));
 			} else {
 				int amount = mod.effect == Effect.MAX_HP
 						? Math.round(mod.amount)
 						: Math.round(mod.amount * 100f);
-				sb.append(Messages.get(this, "effect_" + mod.effect.name().toLowerCase(Locale.ROOT), amount));
+				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT), amount));
 			}
 		}
 		return sb.toString();

@@ -325,19 +325,11 @@ public class WndBag extends WndTabbed {
 		}
 	}
 
-	private void equipAccessory( TerrariaAccessory accessory ){
-		if (accessory.equip(Dungeon.hero)){
-			reopenBag();
-		} else {
-			GLog.w(Messages.get(TerrariaAccessory.class, "no_slot"));
-		}
-	}
-
 	private void unequipAccessory( TerrariaAccessory accessory ){
 		if (accessory.unequip(Dungeon.hero)){
 			reopenBag();
 		} else {
-			GLog.w(Messages.get(TerrariaAccessory.class, "backpack_full"));
+			GLog.w(Messages.get("items.terrariaaccessory.backpack_full"));
 		}
 	}
 
@@ -363,10 +355,6 @@ public class WndBag extends WndTabbed {
 		InventorySlot slot = new InventorySlot( item ){
 			@Override
 			protected void onClick() {
-				if (selector == null && item instanceof TerrariaAccessory){
-					equipAccessory((TerrariaAccessory)item);
-					return;
-				}
 				if (lastBag != item && !lastBag.contains(item) && !item.isEquipped(Dungeon.hero)){
 
 					hide();

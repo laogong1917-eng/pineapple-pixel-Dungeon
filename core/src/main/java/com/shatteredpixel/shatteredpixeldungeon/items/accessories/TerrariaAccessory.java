@@ -242,8 +242,11 @@ public class TerrariaAccessory extends Item {
 
 	@Override
 	public String desc(){
-		if (def == null) return super.desc();
-		return Messages.get("items.terrariaaccessory." + def.key + ".desc");
+		String text = def == null
+				? super.desc()
+				: Messages.get("items.terrariaaccessory." + def.key + ".desc");
+		String stats = statsDesc();
+		return stats.length() == 0 ? text : text + "\n" + stats;
 	}
 
 	@Override
@@ -349,13 +352,6 @@ public class TerrariaAccessory extends Item {
 	protected void onDetach(){
 		super.onDetach();
 		if (Dungeon.hero != null) Dungeon.hero.updateHT(false);
-	}
-
-	@Override
-	public String info(){
-		String stats = statsDesc();
-		if (stats.length() == 0) return super.info();
-		return super.info() + "\n\n" + Messages.get("items.terrariaaccessory.effects_label") + "\n" + stats;
 	}
 
 	public String statsDesc(){

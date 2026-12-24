@@ -646,8 +646,8 @@ public class TerrariaAccessory extends Item {
 				GLog.w(Messages.get("items.terrariaaccessory.dash_no_target"));
 				return;
 			}
-			if (Dungeon.level.distance(hero.pos, target.pos) < 1){
-				GLog.w(Messages.get("items.terrariaaccessory.dash_blocked"));
+			if (Dungeon.level.distance(hero.pos, target.pos) <= 1){
+				GLog.w(Messages.get("items.terrariaaccessory.dash_too_close"));
 				return;
 			}
 			if (!Dungeon.level.heroFOV[target.pos]){

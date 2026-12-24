@@ -56,6 +56,7 @@ public class WndAccessoryTest extends Window {
 	private final RedButton prev;
 	private final RedButton next;
 	private final RenderedTextBlock pageLabel;
+	private final InventorySlot[] slots;
 
 	public WndAccessoryTest(){
 		super();
@@ -121,16 +122,12 @@ public class WndAccessoryTest extends Window {
 		pos += 18;
 
 		pages = (TerrariaAccessoryCatalog.ALL.length + PAGE_SIZE - 1) / PAGE_SIZE;
-		refreshPage();
 
-		resize(width, (int)Math.ceil(pos));
-	}
-
-	private void refreshPage(){
-		grid.clear();
-		int start = page * PAGE_SIZE;
-		for (int i = 0; i < PAGE_SIZE && start + i < TerrariaAccessoryCatalog.ALL.length; i++){
-			final TerrariaAccessory accessory = new TerrariaAccessory(TerrariaAccessoryCatalog.ALL[start + i]);
+		// Build all slots once and toggle visibility per page. Removing hovered buttons would leave
+		// a live hover callback with no parent, which can crash the tooltip code.
+		slots = new InventorySlot[TerrariaAccessoryCatalog.ALL.length];
+		for (int i = 0; i < slots.length; i++){
+			final TerrariaAccessory accessory = new TerrariaAccessory(TerrariaAccessoryCatalog.ALL[i]);
 			accessory.identify();
 			InventorySlot slot = new InventorySlot(accessory){
 				@Override
@@ -139,9 +136,23 @@ public class WndAccessoryTest extends Window {
 					choose(accessory);
 				}
 			};
-			slot.setRect(MARGIN + (i % COLS) * (SLOT + GAP),
-					gridY + (i / COLS) * (SLOT + GAP), SLOT, SLOT);
+			int withinPage = i % PAGE_SIZE;
+			slot.setRect(MARGIN + (withinPage % COLS) * (SLOT + GAP),
+					gridY + (withinPage / COLS) * (SLOT + GAP), SLOT, SLOT);
+			slot.visible = false;
 			grid.add(slot);
+			slots[i] = slot;
+		}
+
+		refreshPage();
+
+		resize(width, (int)Math.ceil(pos));
+	}
+
+	private void refreshPage(){
+		int start = page * PAGE_SIZE;
+		for (int i = 0; i < slots.length; i++){
+			slots[i].visible = i >= start && i < start + PAGE_SIZE;
 		}
 
 		prev.enable(page > 0);

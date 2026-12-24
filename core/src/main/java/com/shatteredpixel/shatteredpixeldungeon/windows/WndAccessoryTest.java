@@ -27,21 +27,35 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.InventorySlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingGridPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Group;
 
-/** Test-only picker: displays every Terraria accessory and gives the selected one. */
+/** Test-only picker: displays all Terraria accessories in pages and gives the selected one. */
 public class WndAccessoryTest extends Window {
 
 	private static final int WIDTH_P = 150;
 	private static final int WIDTH_L = 180;
 	private static final int MARGIN = 3;
-	private static final int GRID_HEIGHT = 112;
+	private static final int SLOT = 24;
+	private static final int GAP = 1;
+	private static final int COLS = 5;
+	private static final int ROWS = 5;
+	private static final int PAGE_SIZE = COLS * ROWS;
+	private static final int GRID_HEIGHT = ROWS * (SLOT + GAP) - GAP;
 
 	private final int width;
+	private final int pages;
+	private final float gridY;
+	private int page = 0;
+
+	private final Group grid = new Group();
+	private final RedButton prev;
+	private final RedButton next;
+	private final RenderedTextBlock pageLabel;
 
 	public WndAccessoryTest(){
 		super();
@@ -61,30 +75,39 @@ public class WndAccessoryTest extends Window {
 		add(hint);
 		pos = hint.bottom() + MARGIN;
 
-		ScrollingGridPane grid = new ScrollingGridPane();
+		gridY = pos;
 		add(grid);
-		float gridY = pos;
-		grid.setRect(MARGIN, gridY, width - MARGIN * 2, GRID_HEIGHT);
 		pos = gridY + GRID_HEIGHT + 2;
 
-		for (TerrariaAccessory.Def def : TerrariaAccessoryCatalog.ALL){
-			final TerrariaAccessory item = new TerrariaAccessory(def);
-			item.identify();
-			ScrollingGridPane.GridItem slot = new ScrollingGridPane.GridItem(new ItemSprite(item)) {
-				@Override
-				public boolean onClick( float x, float y ){
-					if (inside(x, y)){
-						choose(item);
-						return true;
-					}
-					return false;
+		prev = new RedButton("<", 7){
+			@Override
+			protected void onClick(){
+				super.onClick();
+				if (page > 0){
+					page--;
+					refreshPage();
 				}
-			};
-			grid.addItem(slot);
-		}
+			}
+		};
+		prev.setRect(MARGIN, pos, 28, 16);
+		add(prev);
 
-		// Re-layout after adding items; otherwise all icons overlap in the unscrolled content.
-		grid.setRect(MARGIN, gridY, width - MARGIN * 2, GRID_HEIGHT);
+		next = new RedButton(">", 7){
+			@Override
+			protected void onClick(){
+				super.onClick();
+				if (page + 1 < pages){
+					page++;
+					refreshPage();
+				}
+			}
+		};
+		next.setRect(width - MARGIN - 28, pos, 28, 16);
+		add(next);
+
+		pageLabel = PixelScene.renderTextBlock(6);
+		add(pageLabel);
+		pos += 18;
 
 		RedButton close = new RedButton(Messages.get(this, "close")){
 			@Override
@@ -97,7 +120,35 @@ public class WndAccessoryTest extends Window {
 		add(close);
 		pos += 18;
 
+		pages = (TerrariaAccessoryCatalog.ALL.length + PAGE_SIZE - 1) / PAGE_SIZE;
+		refreshPage();
+
 		resize(width, (int)Math.ceil(pos));
+	}
+
+	private void refreshPage(){
+		grid.clear();
+		int start = page * PAGE_SIZE;
+		for (int i = 0; i < PAGE_SIZE && start + i < TerrariaAccessoryCatalog.ALL.length; i++){
+			final TerrariaAccessory accessory = new TerrariaAccessory(TerrariaAccessoryCatalog.ALL[start + i]);
+			accessory.identify();
+			InventorySlot slot = new InventorySlot(accessory){
+				@Override
+				protected void onClick(){
+					super.onClick();
+					choose(accessory);
+				}
+			};
+			slot.setRect(MARGIN + (i % COLS) * (SLOT + GAP),
+					gridY + (i / COLS) * (SLOT + GAP), SLOT, SLOT);
+			grid.add(slot);
+		}
+
+		prev.enable(page > 0);
+		next.enable(page + 1 < pages);
+		pageLabel.text((page + 1) + " / " + pages);
+		pageLabel.setPos((width - pageLabel.width()) / 2f, gridY + GRID_HEIGHT + 5);
+		PixelScene.align(pageLabel);
 	}
 
 	private void choose( final TerrariaAccessory item ){

@@ -66,7 +66,7 @@ public class TerrariaAccessory extends Item {
 		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR, FLIGHT, FLIGHT_TIME,
 		ON_DAMAGE_BEES, BEE_BOOST, ON_DAMAGE_INVULN, DEBUFF_IMMUNE, FIRE_IMMUNE,
 		JUMP, DASH, MIRROR,
-		POTION_BOOST, SPELL_DAMAGE, WAND_RECHARGE,
+		POTION_BOOST, SPELL_DAMAGE, WAND_RECHARGE, VIEW_RANGE,
 		BONE_HELM, BONE_GLOVE, SPORE_SAC, CRIT_CHANCE
 	}
 
@@ -766,6 +766,10 @@ public class TerrariaAccessory extends Item {
 
 	public static float critChance(){
 		return sum(Effect.CRIT_CHANCE);
+	}
+
+	public static float visionRangeMultiplier(){
+		return 1f + sum(Effect.VIEW_RANGE);
 	}
 
 	/** Called after the hero actually loses HP to a hit. */

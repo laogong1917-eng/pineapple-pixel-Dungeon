@@ -43,8 +43,12 @@ public class AccessoryAbilityButton extends Tag {
 	public AccessoryAbilityButton( Kind kind ){
 		super(0x7C9BB8);
 		this.kind = kind;
+		//createChildren() runs during super(), before kind is assigned, so the icon is added afterwards.
+		icon = new ItemSprite(iconIndex());
+		add(icon);
 		setSize(SIZE, SIZE);
 		visible = false;
+		layout();
 	}
 
 	private int iconIndex(){
@@ -58,8 +62,6 @@ public class AccessoryAbilityButton extends Tag {
 	@Override
 	protected void createChildren(){
 		super.createChildren();
-		icon = new ItemSprite(iconIndex());
-		add(icon);
 		count = new BitmapText("", PixelScene.pixelFont);
 		count.hardlight(0xFFFFFF);
 		add(count);

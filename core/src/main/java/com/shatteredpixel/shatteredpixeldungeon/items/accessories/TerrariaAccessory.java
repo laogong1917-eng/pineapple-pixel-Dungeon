@@ -46,6 +46,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
@@ -350,6 +351,7 @@ public class TerrariaAccessory extends Item {
 		detachAll(belongings.backpack);
 		hero.updateHT(false);
 		refreshFlight(hero);
+		refreshVision(hero);
 		return true;
 	}
 
@@ -365,10 +367,17 @@ public class TerrariaAccessory extends Item {
 				}
 				hero.updateHT(false);
 				refreshFlight(hero);
+				refreshVision(hero);
 				return true;
 			}
 		}
 		return false;
+	}
+
+	private static void refreshVision( Hero hero ){
+		if (hero != Dungeon.hero || Dungeon.level == null || !(Game.scene() instanceof GameScene)) return;
+		Dungeon.observe();
+		GameScene.updateFog();
 	}
 
 	@Override

@@ -56,6 +56,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesi
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
 import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaAccessoryChest;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaAccessorySelector;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
@@ -932,6 +933,7 @@ public class Dungeon {
 	public static void observe(){
 		int dist = Math.max(Dungeon.hero.viewDistance, 8);
 		dist *= 1f + 0.25f*Dungeon.hero.pointsInTalent(Talent.FARSIGHT);
+		dist *= TerrariaAccessory.visionRangeMultiplier();
 
 		if (Dungeon.hero.buff(MagicalSight.class) != null){
 			dist = Math.max( dist, MagicalSight.DISTANCE );

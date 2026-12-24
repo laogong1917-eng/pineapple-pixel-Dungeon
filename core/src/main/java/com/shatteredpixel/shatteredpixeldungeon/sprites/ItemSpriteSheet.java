@@ -820,6 +820,15 @@ public class ItemSpriteSheet {
 		assignItemRect(HALLS_PAGE,  10, 11);
 	}
 
+	//Terraria accessory icons (real Terraria sprites, packed into the old atlas area)
+	public static final int TERRARIA_ACCESSORY_COUNT = 80;
+	public static final int TERRARIA_ACCESSORY_START = xy(1, 33);
+	static {
+		for (int i = 0; i < TERRARIA_ACCESSORY_COUNT; i++){
+			assignItemRect(TERRARIA_ACCESSORY_START + i, 16, 16);
+		}
+	}
+
 	//for smaller 8x8 icons that often accompany an item sprite
 	public static class Icons {
 

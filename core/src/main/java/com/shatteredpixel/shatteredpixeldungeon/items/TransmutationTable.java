@@ -235,13 +235,19 @@ public class TransmutationTable extends Item {
 		}
 
 		if (item.isEquipped(hero)){
-			if (!(item instanceof EquipableItem)) return false;
-			// Cursed equipment cannot normally be removed, but can still be fed to the table.
-			boolean wasCursed = item.cursed;
-			item.cursed = false;
-			boolean removed = ((EquipableItem)item).doUnequip(hero, false, false);
-			item.cursed = wasCursed;
-			if (!removed) return false;
+			if (item instanceof TerrariaAccessory){
+				if (!((TerrariaAccessory)item).unequip(hero)) return false;
+				item.detachAll(hero.belongings.backpack);
+			} else if (!(item instanceof EquipableItem)) {
+				return false;
+			} else {
+				// Cursed equipment cannot normally be removed, but can still be fed to the table.
+				boolean wasCursed = item.cursed;
+				item.cursed = false;
+				boolean removed = ((EquipableItem)item).doUnequip(hero, false, false);
+				item.cursed = wasCursed;
+				if (!removed) return false;
+			}
 		} else {
 			item.detachAll(hero.belongings.backpack);
 		}

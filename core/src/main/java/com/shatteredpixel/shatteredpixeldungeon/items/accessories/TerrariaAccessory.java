@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.items.accessories;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -99,6 +101,55 @@ public class TerrariaAccessory extends Item {
 	}
 
 	@Override
+	public String desc(){
+		if (def == null) return super.desc();
+		return Messages.get("items.terrariaaccessory." + def.key + ".desc");
+	}
+
+	@Override
+	public boolean isEquipped( Hero hero ){
+		if (hero == null || hero.belongings == null) return false;
+		for (TerrariaAccessory accessory : hero.belongings.accessories){
+			if (accessory == this) return true;
+		}
+		return false;
+	}
+
+	public boolean equip( Hero hero ){
+		if (hero == null || hero.belongings == null || isEquipped(hero)) return false;
+		Belongings belongings = hero.belongings;
+		int slot = -1;
+		for (int i = 0; i < Belongings.ACCESSORY_SLOTS; i++){
+			if (belongings.accessories[i] == null){
+				slot = i;
+				break;
+			}
+		}
+		if (slot < 0) return false;
+		belongings.accessories[slot] = this;
+		detachAll(belongings.backpack);
+		hero.updateHT(false);
+		return true;
+	}
+
+	public boolean unequip( Hero hero ){
+		if (hero == null || hero.belongings == null) return false;
+		Belongings belongings = hero.belongings;
+		for (int i = 0; i < Belongings.ACCESSORY_SLOTS; i++){
+			if (belongings.accessories[i] == this){
+				belongings.accessories[i] = null;
+				if (!collect(belongings.backpack)){
+					belongings.accessories[i] = this;
+					return false;
+				}
+				hero.updateHT(false);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
 	public int value(){
 		return def == null ? 0 : 5000 * Math.max(1, def.rarity);
 	}
@@ -123,7 +174,9 @@ public class TerrariaAccessory extends Item {
 
 	@Override
 	public String info(){
-		return super.info() + "\n\n" + statsDesc();
+		String stats = statsDesc();
+		if (stats.length() == 0) return super.info();
+		return super.info() + "\n\n" + Messages.get(this, "effects_label") + "\n" + stats;
 	}
 
 	public String statsDesc(){
@@ -163,13 +216,10 @@ public class TerrariaAccessory extends Item {
 	public static float sum( Effect effect ){
 		if (Dungeon.hero == null || Dungeon.hero.belongings == null) return 0f;
 		float total = 0f;
-		for (Item item : Dungeon.hero.belongings){
-			if (item instanceof TerrariaAccessory){
-				TerrariaAccessory accessory = (TerrariaAccessory)item;
-				if (accessory.def == null) continue;
-				for (Mod mod : accessory.def.mods){
-					if (mod.effect == effect) total += mod.amount;
-				}
+		for (TerrariaAccessory accessory : Dungeon.hero.belongings.accessories){
+			if (accessory == null || accessory.def == null) continue;
+			for (Mod mod : accessory.def.mods){
+				if (mod.effect == effect) total += mod.amount;
 			}
 		}
 		return total;

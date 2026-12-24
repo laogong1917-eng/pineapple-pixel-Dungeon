@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
@@ -42,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RightClickMenu;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.input.GameAction;
 import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
@@ -73,6 +75,7 @@ public class WndBag extends WndTabbed {
 
 	private int nCols;
 	private int nRows;
+	private Bag bag;
 
 	private int slotWidth;
 	private int slotHeight;
@@ -99,6 +102,7 @@ public class WndBag extends WndTabbed {
 		this.selector = selector;
 		
 		lastBag = bag;
+		this.bag = bag;
 
 		slotWidth = PixelScene.landscape() ? SLOT_WIDTH_L : SLOT_WIDTH_P;
 		slotHeight = PixelScene.landscape() ? SLOT_HEIGHT_L : SLOT_HEIGHT_P;
@@ -106,7 +110,8 @@ public class WndBag extends WndTabbed {
 		nCols = PixelScene.landscape() ? COLS_L : COLS_P;
 		nRows = (int)Math.ceil(25/(float)nCols); //we expect to lay out 25 slots in all cases
 
-		int windowWidth = slotWidth * nCols + SLOT_MARGIN * (nCols - 1);
+		int gridWidth = slotWidth * nCols + SLOT_MARGIN * (nCols - 1);
+		int windowWidth = gridWidth + slotWidth + SLOT_MARGIN * 2;
 		int windowHeight = TITLE_HEIGHT + slotHeight * nRows + SLOT_MARGIN * (nRows - 1);
 
 		if (PixelScene.landscape()){
@@ -117,13 +122,15 @@ public class WndBag extends WndTabbed {
 		} else {
 			while (slotWidth >= 26 && (windowWidth + chrome.marginHor()) > PixelScene.uiCamera.width){
 				slotWidth--;
-				windowWidth -= nCols;
+				gridWidth = slotWidth * nCols + SLOT_MARGIN * (nCols - 1);
+				windowWidth = gridWidth + slotWidth + SLOT_MARGIN * 2;
 			}
 		}
 
 		placeTitle( bag, windowWidth );
 		
 		placeItems( bag );
+		placeAccessorySlots( windowWidth - slotWidth );
 
 		resize( windowWidth, windowHeight );
 
@@ -277,6 +284,75 @@ public class WndBag extends WndTabbed {
 		}
 	}
 	
+	protected void placeAccessorySlots( int x ){
+
+		Belongings stuff = Dungeon.hero.belongings;
+		for (int i = 0; i < Belongings.ACCESSORY_SLOTS; i++){
+			final TerrariaAccessory accessory = stuff.accessories[i];
+			Item shown = accessory != null ? accessory : new Placeholder(ItemSpriteSheet.TRINKET_HOLDER);
+
+			InventorySlot slot = new InventorySlot(shown){
+				@Override
+				protected void onClick(){
+					if (accessory == null) return;
+					if (selector != null){
+						if (selector.itemSelectable(accessory)){
+							if (selector.hideAfterSelecting()) WndBag.this.hide();
+							selector.onSelect(accessory);
+						}
+					} else {
+						unequipAccessory(accessory);
+					}
+				}
+
+				@Override
+				protected void onRightClick(){
+					if (accessory == null) return;
+					if (selector == null){
+						Game.scene().addToFront(new WndInfoItem(accessory));
+					} else if (selector.itemSelectable(accessory)){
+						if (selector.hideAfterSelecting()) WndBag.this.hide();
+						selector.onSelect(accessory);
+					}
+				}
+			};
+
+			slot.setRect(x, TITLE_HEIGHT + i * (slotHeight + SLOT_MARGIN), slotWidth, slotHeight);
+			add(slot);
+			if (accessory == null || (selector != null && !selector.itemSelectable(accessory))){
+				slot.enable(false);
+			}
+		}
+	}
+
+	private void equipAccessory( TerrariaAccessory accessory ){
+		if (accessory.equip(Dungeon.hero)){
+			reopenBag();
+		} else {
+			GLog.w(Messages.get(TerrariaAccessory.class, "no_slot"));
+		}
+	}
+
+	private void unequipAccessory( TerrariaAccessory accessory ){
+		if (accessory.unequip(Dungeon.hero)){
+			reopenBag();
+		} else {
+			GLog.w(Messages.get(TerrariaAccessory.class, "backpack_full"));
+		}
+	}
+
+	private void reopenBag(){
+		Bag current = bag;
+		ItemSelector sel = selector;
+		hide();
+		WndBag w = new WndBag(current, sel);
+		if (Game.scene() instanceof GameScene){
+			GameScene.show(w);
+		} else {
+			Game.scene().addToFront(w);
+		}
+	}
+
 	protected void placeItem( final Item item ) {
 
 		count++;
@@ -287,6 +363,10 @@ public class WndBag extends WndTabbed {
 		InventorySlot slot = new InventorySlot( item ){
 			@Override
 			protected void onClick() {
+				if (selector == null && item instanceof TerrariaAccessory){
+					equipAccessory((TerrariaAccessory)item);
+					return;
+				}
 				if (lastBag != item && !lastBag.contains(item) && !item.isEquipped(Dungeon.hero)){
 
 					hide();
@@ -337,6 +417,10 @@ public class WndBag extends WndTabbed {
 
 			@Override
 			protected boolean onLongClick() {
+				if (selector == null && item instanceof TerrariaAccessory) {
+					Game.scene().addToFront(new WndInfoItem(item));
+					return true;
+				}
 				if (selector == null && item.defaultAction() != null) {
 					hide();
 					QuickSlotButton.set( item );

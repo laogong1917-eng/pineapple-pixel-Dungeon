@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -93,6 +94,10 @@ public class Belongings implements Iterable<Item> {
 
 	//used by the champion subclass
 	public KindOfWeapon secondWep = null;
+
+	//five dedicated Terraria accessory slots
+	public static final int ACCESSORY_SLOTS = 5;
+	public TerrariaAccessory[] accessories = new TerrariaAccessory[ACCESSORY_SLOTS];
 
 	//*** these accessor methods are so that worn items can be affected by various effects/debuffs
 	// we still want to access the raw equipped items in cases where effects should be ignored though,
@@ -172,6 +177,7 @@ public class Belongings implements Iterable<Item> {
 	private static final String RING       = "ring";
 
 	private static final String SECOND_WEP = "second_wep";
+	private static final String ACCESSORY = "accessory_";
 
 	public void storeInBundle( Bundle bundle ) {
 		
@@ -183,6 +189,9 @@ public class Belongings implements Iterable<Item> {
 		bundle.put( MISC, misc );
 		bundle.put( RING, ring );
 		bundle.put( SECOND_WEP, secondWep );
+		for (int i = 0; i < ACCESSORY_SLOTS; i++){
+			bundle.put(ACCESSORY + i, accessories[i]);
+		}
 	}
 
 	public static boolean bundleRestoring = false;
@@ -210,6 +219,10 @@ public class Belongings implements Iterable<Item> {
 		secondWep = (KindOfWeapon) bundle.get(SECOND_WEP);
 		if (secondWep() != null)    secondWep().activate(owner);
 
+		for (int i = 0; i < ACCESSORY_SLOTS; i++){
+			accessories[i] = (TerrariaAccessory) bundle.get(ACCESSORY + i);
+		}
+
 		bundleRestoring = false;
 	}
 
@@ -220,6 +233,7 @@ public class Belongings implements Iterable<Item> {
 		artifact = null;
 		misc = null;
 		ring = null;
+		for (int i = 0; i < ACCESSORY_SLOTS; i++) accessories[i] = null;
 	}
 	
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {

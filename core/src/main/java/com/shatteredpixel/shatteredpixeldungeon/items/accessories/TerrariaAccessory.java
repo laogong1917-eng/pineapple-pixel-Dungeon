@@ -566,7 +566,7 @@ public class TerrariaAccessory extends Item {
 				return;
 			}
 			Ballistica route = new Ballistica(hero.pos, cell, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
-			if (route.collisionPos != cell){
+			if (route.collisionPos == null || route.collisionPos.intValue() != cell.intValue()){
 				GLog.w(Messages.get("items.terrariaaccessory.jump_blocked"));
 				return;
 			}

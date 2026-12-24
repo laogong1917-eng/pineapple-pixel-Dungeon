@@ -1068,6 +1068,13 @@ public class Dungeon {
 			BArray.setFalse(passable);
 	}
 
+	/** Mobile allied summons can be swapped with the hero instead of blocking their path. */
+	public static boolean heroCanCross( Char c ){
+		return c != null && c != Dungeon.hero && c.alignment == Char.Alignment.ALLY
+				&& c instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob
+				&& !Char.hasProp(c, Char.Property.IMMOVABLE) && !c.rooted;
+	}
+
 	public static boolean[] findPassable(Char ch, boolean[] pass, boolean[] vis, boolean chars){
 		return findPassable(ch, pass, vis, chars, chars);
 	}
@@ -1089,6 +1096,7 @@ public class Dungeon {
 		if (chars) {
 			for (Char c : Actor.chars()) {
 				if (c.pos >= 0 && c.pos < vis.length && vis[c.pos]) {
+					if (ch == Dungeon.hero && heroCanCross(c)) continue;
 					passable[c.pos] = false;
 				}
 			}

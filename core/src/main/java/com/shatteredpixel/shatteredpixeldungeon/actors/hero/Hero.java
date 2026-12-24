@@ -1849,7 +1849,8 @@ public class Hero extends Char {
 
 			path = null;
 
-			if (Actor.findChar( target ) == null) {
+			Char targetChar = Actor.findChar( target );
+			if (targetChar == null || Dungeon.heroCanCross(targetChar)) {
 				if (Dungeon.level.passable[target] || Dungeon.level.avoid[target]) {
 					step = target;
 				}
@@ -1869,7 +1870,8 @@ public class Hero extends Char {
 			else if (path.getLast() != target)
 				newPath = true;
 			else {
-				if (!Dungeon.level.passable[path.get(0)] || Actor.findChar(path.get(0)) != null) {
+				Char pathChar = Actor.findChar(path.get(0));
+				if (!Dungeon.level.passable[path.get(0)] || (pathChar != null && !Dungeon.heroCanCross(pathChar))) {
 					newPath = true;
 				}
 			}
@@ -1926,6 +1928,14 @@ public class Hero extends Char {
 
 			if (subClass == HeroSubClass.FREERUNNER){
 				Buff.affect(this, Momentum.class).gainStack();
+			}
+
+			// If a mobile ally is standing on the next tile, swap places with it instead of blocking.
+			if (Actor.findChar(step) != null && Dungeon.heroCanCross(Actor.findChar(step))){
+				Char ally = Actor.findChar(step);
+				int swapPos = pos;
+				ally.move(swapPos);
+				if (ally.sprite != null) ally.sprite.place(swapPos);
 			}
 
 			int oldPos = pos;

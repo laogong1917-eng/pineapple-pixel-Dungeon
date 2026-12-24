@@ -116,6 +116,9 @@ public class TerrariaAccessory extends Item {
 	public static final String AC_EQUIP = EquipableItem.AC_EQUIP;
 	public static final String AC_UNEQUIP = EquipableItem.AC_UNEQUIP;
 
+	private static final float PANIC_DURATION = 2f;
+	private static final float PANIC_MAX_BONUS = 0.3f;
+
 	{
 		unique = true;
 		levelKnown = true;
@@ -336,9 +339,9 @@ public class TerrariaAccessory extends Item {
 	public static void onHeroDamaged( Char target, int damage ){
 		if (target == null || target != Dungeon.hero || damage <= 0) return;
 
-		float panic = Math.min(0.5f, sum(Effect.ON_DAMAGE_SPEED));
+		float panic = Math.min(PANIC_MAX_BONUS, sum(Effect.ON_DAMAGE_SPEED));
 		if (panic > 0f){
-			PanicSpeed buff = Buff.affect(target, PanicSpeed.class, 5f);
+			PanicSpeed buff = Buff.affect(target, PanicSpeed.class, PANIC_DURATION);
 			buff.bonus = Math.max(buff.bonus, panic);
 		}
 

@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.SpiritForm;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ChaliceOfBlood;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ChaoticCenser;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SaltCube;
@@ -65,7 +66,7 @@ public class Regeneration extends Buff {
 					}
 				}
 
-				float delay = REGENERATION_DELAY;
+				float delay = REGENERATION_DELAY / TerrariaAccessory.regenMultiplier(target);
 				if (chaliceLevel != -1 && target.buff(MagicImmune.class) == null) {
 					if (chaliceCursed) {
 						delay *= 1.5f;

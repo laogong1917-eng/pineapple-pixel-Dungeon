@@ -22,15 +22,21 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.accessories;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
@@ -43,7 +49,41 @@ import java.util.Locale;
 public class TerrariaAccessory extends Item {
 
 	public enum Effect {
-		SPEED, MAX_HP, DAMAGE, DAMAGE_TAKEN, ACCURACY, EVASION, ATTACK_SPEED, KNOCKBACK_IMMUNE, DEBUFF_RESIST
+		SPEED, MAX_HP, DAMAGE, DAMAGE_TAKEN, ACCURACY, EVASION, ATTACK_SPEED, KNOCKBACK_IMMUNE, DEBUFF_RESIST,
+		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR
+	}
+
+	/** Temporary movement-speed boost from Panic Necklace-like effects. */
+	public static class PanicSpeed extends FlavourBuff {
+		{
+			type = buffType.POSITIVE;
+		}
+
+		public float bonus = 0f;
+
+		@Override
+		public int icon(){
+			return BuffIndicator.HASTE;
+		}
+
+		@Override
+		public String desc(){
+			return Messages.get("items.terrariaaccessory.panic_speed_desc");
+		}
+
+		private static final String BONUS = "bonus";
+
+		@Override
+		public void storeInBundle( Bundle bundle ){
+			super.storeInBundle(bundle);
+			bundle.put(BONUS, bonus);
+		}
+
+		@Override
+		public void restoreFromBundle( Bundle bundle ){
+			super.restoreFromBundle(bundle);
+			bonus = bundle.getFloat(BONUS);
+		}
 	}
 
 	public static class Mod {
@@ -274,7 +314,43 @@ public class TerrariaAccessory extends Item {
 	}
 
 	public static float damageTakenMultiplier(){
-		return Math.max(0.1f, 1f - sum(Effect.DAMAGE_TAKEN));
+		float reduction = sum(Effect.DAMAGE_TAKEN);
+		if (Dungeon.hero != null && Dungeon.hero.HP <= Dungeon.hero.HT / 2f){
+			reduction += sum(Effect.LOW_HP_DR);
+		}
+		return Math.max(0.1f, 1f - reduction);
+	}
+
+	public static float regenMultiplier( Char target ){
+		if (target == null || target != Dungeon.hero) return 1f;
+		return 1f + sum(Effect.REGEN);
+	}
+
+	public static float triggerSpeedMultiplier( Char target ){
+		if (target == null) return 1f;
+		PanicSpeed buff = target.buff(PanicSpeed.class);
+		return buff == null ? 1f : 1f + buff.bonus;
+	}
+
+	/** Called after the hero actually loses HP to a hit. */
+	public static void onHeroDamaged( Char target, int damage ){
+		if (target == null || target != Dungeon.hero || damage <= 0) return;
+
+		float panic = Math.min(0.5f, sum(Effect.ON_DAMAGE_SPEED));
+		if (panic > 0f){
+			PanicSpeed buff = Buff.affect(target, PanicSpeed.class, 5f);
+			buff.bonus = Math.max(buff.bonus, panic);
+		}
+
+		float confuse = sum(Effect.ON_DAMAGE_CONFUSE);
+		if (confuse > 0f && Random.Float() < confuse && Dungeon.level != null){
+			for (Char ch : Actor.chars()){
+				if (ch != target && ch.alignment == Char.Alignment.ENEMY
+						&& Dungeon.level.distance(ch.pos, target.pos) <= 2){
+					Buff.affect(ch, Amok.class, 2f);
+				}
+			}
+		}
 	}
 
 	public static float speedMultiplier(){

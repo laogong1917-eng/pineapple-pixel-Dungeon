@@ -751,6 +751,7 @@ public class Hero extends Char {
 
 		speed = AscensionChallenge.modifyHeroSpeed(speed);
 		speed *= TerrariaAccessory.speedMultiplier();
+		speed *= TerrariaAccessory.triggerSpeedMultiplier(this);
 		
 		return speed;
 		

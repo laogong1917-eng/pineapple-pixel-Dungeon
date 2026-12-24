@@ -1175,6 +1175,10 @@ public abstract class Char extends Actor {
 
 		if (HP < 0) HP = 0;
 
+		if (this == Dungeon.hero && HP > 0 && dmg > 0){
+			TerrariaAccessory.onHeroDamaged(this, dmg);
+		}
+
 		if (!isAlive()) {
 			die( src );
 		} else if (HP == 0 && buff(DeathMark.DeathMarkTracker.class) != null){

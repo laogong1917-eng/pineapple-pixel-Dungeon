@@ -63,8 +63,9 @@ public class WndAccessoryTest extends Window {
 
 		ScrollingGridPane grid = new ScrollingGridPane();
 		add(grid);
-		grid.setRect(MARGIN, pos, width - MARGIN * 2, GRID_HEIGHT);
-		pos += GRID_HEIGHT + 2;
+		float gridY = pos;
+		grid.setRect(MARGIN, gridY, width - MARGIN * 2, GRID_HEIGHT);
+		pos = gridY + GRID_HEIGHT + 2;
 
 		for (TerrariaAccessory.Def def : TerrariaAccessoryCatalog.ALL){
 			final TerrariaAccessory item = new TerrariaAccessory(def);
@@ -81,6 +82,9 @@ public class WndAccessoryTest extends Window {
 			};
 			grid.addItem(slot);
 		}
+
+		// Re-layout after adding items; otherwise all icons overlap in the unscrolled content.
+		grid.setRect(MARGIN, gridY, width - MARGIN * 2, GRID_HEIGHT);
 
 		RedButton close = new RedButton(Messages.get(this, "close")){
 			@Override

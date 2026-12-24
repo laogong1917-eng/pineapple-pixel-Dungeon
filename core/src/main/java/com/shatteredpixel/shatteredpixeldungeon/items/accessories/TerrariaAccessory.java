@@ -68,7 +68,8 @@ public class TerrariaAccessory extends Item {
 		ON_DAMAGE_BEES, BEE_BOOST, ON_DAMAGE_INVULN, DEBUFF_IMMUNE, FIRE_IMMUNE,
 		JUMP, DASH, MIRROR,
 		POTION_BOOST, SPELL_DAMAGE, WAND_RECHARGE, VIEW_RANGE,
-		BONE_HELM, BONE_GLOVE, SPORE_SAC, CRIT_CHANCE
+		BONE_HELM, BONE_GLOVE, SPORE_SAC, CRIT_CHANCE,
+		FALL_IMMUNE, FALL_RESIST
 	}
 
 	/** Temporary movement-speed boost from Panic Necklace-like effects. */
@@ -414,7 +415,8 @@ public class TerrariaAccessory extends Item {
 			String line;
 			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE
 					|| mod.effect == Effect.JUMP || mod.effect == Effect.DASH || mod.effect == Effect.MIRROR
-					|| mod.effect == Effect.BONE_HELM || mod.effect == Effect.BONE_GLOVE || mod.effect == Effect.SPORE_SAC){
+					|| mod.effect == Effect.BONE_HELM || mod.effect == Effect.BONE_GLOVE || mod.effect == Effect.SPORE_SAC
+					|| mod.effect == Effect.FALL_IMMUNE){
 				line = Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT));
 			} else {
 				boolean countOnly = mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME
@@ -779,6 +781,14 @@ public class TerrariaAccessory extends Item {
 
 	public static float visionRangeMultiplier(){
 		return 1f + sum(Effect.VIEW_RANGE);
+	}
+
+	public static boolean fallImmune(){
+		return sum(Effect.FALL_IMMUNE) > 0f || sum(Effect.FALL_RESIST) >= 1f;
+	}
+
+	public static float fallDamageMultiplier(){
+		return Math.max(0f, 1f - sum(Effect.FALL_RESIST));
 	}
 
 	/** Called after the hero actually loses HP to a hit. */

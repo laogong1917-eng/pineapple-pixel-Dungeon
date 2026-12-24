@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Random;
 
 //for wands that directly damage a target
 //wands with AOE or circumstantial direct damage count here (e.g. fireblast, transfusion), but wands with indirect damage do not (e.g. corrosion)
@@ -60,7 +61,11 @@ public abstract class DamageWand extends Wand{
 			}
 			Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG, 0.75f, 1.2f);
 		}
+		dmg = Math.round(dmg * TerrariaAccessory.damageMultiplier());
 		dmg = Math.round(dmg * TerrariaAccessory.spellDamageMultiplier());
+		if (TerrariaAccessory.critChance() > 0f && Random.Float() < TerrariaAccessory.critChance()){
+			dmg = Math.round(dmg * 1.5f);
+		}
 		return dmg;
 	}
 

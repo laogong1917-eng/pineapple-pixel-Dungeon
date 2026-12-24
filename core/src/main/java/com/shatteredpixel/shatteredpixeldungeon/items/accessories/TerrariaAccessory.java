@@ -27,7 +27,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Levitation;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -37,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -51,7 +55,8 @@ public class TerrariaAccessory extends Item {
 
 	public enum Effect {
 		SPEED, MAX_HP, DAMAGE, DAMAGE_TAKEN, ACCURACY, EVASION, ATTACK_SPEED, KNOCKBACK_IMMUNE, DEBUFF_RESIST,
-		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR, FLIGHT, FLIGHT_TIME
+		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR, FLIGHT, FLIGHT_TIME,
+		ON_DAMAGE_BEES, BEE_BOOST, ON_DAMAGE_INVULN, DEBUFF_IMMUNE, FIRE_IMMUNE
 	}
 
 	/** Temporary movement-speed boost from Panic Necklace-like effects. */
@@ -359,10 +364,11 @@ public class TerrariaAccessory extends Item {
 		StringBuilder sb = new StringBuilder();
 		for (Mod mod : def.mods){
 			if (sb.length() > 0) sb.append('\n');
-			if (mod.effect == Effect.KNOCKBACK_IMMUNE){
-				sb.append(Messages.get("items.terrariaaccessory.effect_knockback_immune"));
+			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE){
+				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT)));
 			} else {
-				int amount = (mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME)
+				int amount = (mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME
+						|| mod.effect == Effect.ON_DAMAGE_BEES || mod.effect == Effect.ON_DAMAGE_INVULN)
 						? Math.round(mod.amount)
 						: Math.round(mod.amount * 100f);
 				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT), amount));
@@ -489,6 +495,48 @@ public class TerrariaAccessory extends Item {
 				}
 			}
 		}
+
+		float invuln = sum(Effect.ON_DAMAGE_INVULN);
+		if (invuln > 0f){
+			Buff.prolong(target, Invulnerability.class, invuln);
+		}
+
+		int bees = Math.round(sum(Effect.ON_DAMAGE_BEES));
+		if (bees > 0f){
+			for (int i = 0; i < Math.min(4, bees); i++){
+				spawnAllyBee(target);
+			}
+		}
+	}
+
+	private static void spawnAllyBee( Char source ){
+		if (Dungeon.level == null) return;
+		int pos = -1;
+		for (int n : PathFinder.NEIGHBOURS8){
+			int c = source.pos + n;
+			if (Dungeon.level.insideMap(c) && !Dungeon.level.solid[c] && Actor.findChar(c) == null){
+				pos = c;
+				break;
+			}
+		}
+		if (pos < 0) return;
+
+		Bee bee = new Bee();
+		bee.spawn(Dungeon.scalingDepth());
+		bee.alignment = Char.Alignment.ALLY;
+		float boost = 1f + sum(Effect.BEE_BOOST);
+		bee.HT = Math.max(1, Math.round(bee.HT * boost));
+		bee.HP = bee.HT;
+		bee.pos = pos;
+		GameScene.add(bee);
+	}
+
+	public static boolean fireImmune(){
+		return sum(Effect.FIRE_IMMUNE) > 0f;
+	}
+
+	public static boolean debuffImmune( Char target ){
+		return target != null && target == Dungeon.hero && sum(Effect.DEBUFF_IMMUNE) > 0f;
 	}
 
 	public static float speedMultiplier(){

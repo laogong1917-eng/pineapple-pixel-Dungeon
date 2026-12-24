@@ -1500,6 +1500,9 @@ public abstract class Char extends Actor {
 		if (glyphLevel(Brimstone.class) >= 0){
 			immunes.add(Burning.class);
 		}
+		if (this == Dungeon.hero && effect == Burning.class && TerrariaAccessory.fireImmune()){
+			return true;
+		}
 		
 		for (Class c : immunes){
 			if (c.isAssignableFrom(effect)){

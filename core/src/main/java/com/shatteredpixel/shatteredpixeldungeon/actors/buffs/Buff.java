@@ -73,6 +73,10 @@ public class Buff extends Actor {
 			return false;
 		}
 
+		if (type == buffType.NEGATIVE && TerrariaAccessory.debuffImmune(target)){
+			return false;
+		}
+
 		if (type == buffType.NEGATIVE && target.sprite != null
 				&& Mahoraga.isActive(target)){
 			Mahoraga mahoraga = target.buff(Mahoraga.class);

@@ -855,7 +855,7 @@ public class TerrariaAccessory extends Item {
 		}
 		if (pos < 0) return;
 
-		Bee bee = new Bee();
+		Bee bee = new AccessoryBee();
 		bee.spawn(Dungeon.scalingDepth());
 		bee.alignment = Char.Alignment.ALLY;
 		float boost = 1f + sum(Effect.BEE_BOOST);
@@ -863,6 +863,25 @@ public class TerrariaAccessory extends Item {
 		bee.HP = bee.HT;
 		bee.pos = pos;
 		GameScene.add(bee);
+	}
+
+	/** Bees summoned by accessories attack once, scale with hero level, then vanish. */
+	public static class AccessoryBee extends Bee {
+		@Override
+		public int damageRoll(){
+			int lvl = Dungeon.hero == null ? 1 : Dungeon.hero.lvl;
+			int min = 1 + lvl / 2;
+			int max = 3 + lvl;
+			float boost = 1f + sum(Effect.BEE_BOOST);
+			return Math.max(1, Math.round(Random.NormalIntRange(min, max) * boost));
+		}
+
+		@Override
+		public boolean attack( Char enemy, float dmgMulti, float dmgBonus, float accMulti ){
+			boolean hit = super.attack(enemy, dmgMulti, dmgBonus, accMulti);
+			if (isAlive()) die(this);
+			return hit;
+		}
 	}
 
 	public static boolean fireImmune(){

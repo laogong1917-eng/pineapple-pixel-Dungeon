@@ -56,9 +56,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesi
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
 import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaAccessoryChest;
-import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaAccessoryTestBag;
-import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
-import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessoryCatalog;
+import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaAccessorySelector;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
@@ -311,11 +309,7 @@ public class Dungeon {
 		new TransmutationTable().identify().collect();
 		new TerrariaAccessoryChest().identify().collect();
 		if (isChallenged(Challenges.ACCESSORY_TEST)){
-			TerrariaAccessoryTestBag bag = new TerrariaAccessoryTestBag();
-			for (TerrariaAccessory.Def def : TerrariaAccessoryCatalog.ALL){
-				new TerrariaAccessory(def).collect(bag);
-			}
-			bag.collect();
+			new TerrariaAccessorySelector().collect();
 		}
 	}
 

@@ -66,7 +66,7 @@ public class TerrariaAccessoryCatalog {
 			new Def("warrior_emblem", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 29, 2, m(Effect.DAMAGE, 0.15f)),
 			new Def("ranger_emblem", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 30, 2, m(Effect.DAMAGE, 0.15f)),
 			new Def("sorcerer_emblem", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 31, 2, m(Effect.DAMAGE, 0.15f)),
-			new Def("summoner_emblem", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 32, 2, m(Effect.DAMAGE, 0.15f)),
+			new Def("summoner_emblem", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 32, 2, m(Effect.SUMMON_DAMAGE, 0.15f)),
 			new Def("sniper_scope", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 33, 3, m(Effect.VIEW_RANGE, 0.5f)),
 			new Def("magic_quiver", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 34, 2, m(Effect.DAMAGE, 0.1f)),
 			new Def("cobalt_shield", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 35, 1, m(Effect.KNOCKBACK_IMMUNE, 1f)),
@@ -110,9 +110,9 @@ public class TerrariaAccessoryCatalog {
 			new Def("heros_shield", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 73, 2, m(Effect.DAMAGE_TAKEN, 0.25f)),
 			new Def("recon_scope", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 74, 3, m(Effect.VIEW_RANGE, 0.35f)),
 			new Def("rifle_scope", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 75, 2, m(Effect.VIEW_RANGE, 0.25f)),
-			new Def("papyrus_scarab", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 76, 3, m(Effect.DAMAGE, 0.1f), m(Effect.ATTACK_SPEED, 0.08f)),
-			new Def("necromantic_scroll", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 77, 2, m(Effect.DAMAGE, 0.1f)),
-			new Def("hercules_beetle", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 78, 2, m(Effect.DAMAGE, 0.15f)),
+			new Def("papyrus_scarab", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 76, 3, m(Effect.SUMMON_DAMAGE, 0.1f), m(Effect.SUMMON_COUNT, 1f), m(Effect.SUMMON_KNOCKBACK, 1f)),
+			new Def("necromantic_scroll", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 77, 2, m(Effect.SUMMON_DAMAGE, 0.1f), m(Effect.SUMMON_COUNT, 1f)),
+			new Def("hercules_beetle", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 78, 2, m(Effect.SUMMON_DAMAGE, 0.15f), m(Effect.SUMMON_KNOCKBACK, 1f)),
 			new Def("yoyo_bag", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 79, 2, m(Effect.DAMAGE, 0.1f), m(Effect.ATTACK_SPEED, 0.1f)),
 			new Def("soaring_insignia", ItemSpriteSheet.TERRARIA_ACCESSORY_START + 80, 4, m(Effect.FLIGHT_TIME, 3f), m(Effect.SPEED, 0.075f))
 	};

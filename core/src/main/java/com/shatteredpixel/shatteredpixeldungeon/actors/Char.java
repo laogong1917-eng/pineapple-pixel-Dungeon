@@ -123,6 +123,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfCha
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning;
@@ -464,6 +465,10 @@ public abstract class Char extends Actor {
 				dmg = damageRoll();
 			}
 
+			if (this != Dungeon.hero && alignment == Char.Alignment.ALLY){
+				dmg *= TerrariaAccessory.summonDamageMultiplier();
+			}
+
 			dmg = dmg*dmgMulti;
 
 			//flat damage bonus is affected by multipliers
@@ -574,6 +579,11 @@ public abstract class Char extends Actor {
 					enemy.sprite.showStatus(CharSprite.NEGATIVE, Messages.get("items.terrariaaccessory.crit"));
 				}
 				TerrariaAccessory.onHeroAttack(enemy, effectiveDamage);
+			} else if (alignment == Char.Alignment.ALLY && enemy.isAlive()
+					&& TerrariaAccessory.summonKnockback() && !enemy.rooted
+					&& !enemy.properties().contains(Char.Property.IMMOVABLE)){
+				Ballistica trajectory = new Ballistica(enemy.pos, enemy.pos + (enemy.pos - pos), Ballistica.MAGIC_BOLT);
+				WandOfBlastWave.throwChar(enemy, trajectory, 1, true, false, this);
 			}
 
 			if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);

@@ -72,7 +72,8 @@ public class TerrariaAccessory extends Item {
 		POTION_BOOST, SPELL_DAMAGE, WAND_RECHARGE, VIEW_RANGE,
 		BONE_HELM, BONE_GLOVE, SPORE_SAC, CRIT_CHANCE,
 		FALL_IMMUNE, FALL_RESIST,
-		FIRE_GAUNTLET, MELEE_KNOCKBACK
+		FIRE_GAUNTLET, MELEE_KNOCKBACK,
+		SUMMON_DAMAGE, SUMMON_COUNT, SUMMON_KNOCKBACK
 	}
 
 	/** Temporary movement-speed boost from Panic Necklace-like effects. */
@@ -416,15 +417,17 @@ public class TerrariaAccessory extends Item {
 		StringBuilder sb = new StringBuilder();
 		for (Mod mod : def.mods){
 			if (mod.effect == Effect.FIRE_GAUNTLET || mod.effect == Effect.MELEE_KNOCKBACK) continue;
+			if (mod.effect == Effect.SUMMON_DAMAGE && official != null && hasPercent(official, Math.round(mod.amount * 100f))) continue;
 			String line;
 			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE
 					|| mod.effect == Effect.JUMP || mod.effect == Effect.DASH || mod.effect == Effect.MIRROR
 					|| mod.effect == Effect.BONE_HELM || mod.effect == Effect.BONE_GLOVE || mod.effect == Effect.SPORE_SAC
-					|| mod.effect == Effect.FALL_IMMUNE){
+					|| mod.effect == Effect.FALL_IMMUNE || mod.effect == Effect.SUMMON_KNOCKBACK){
 				line = Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT));
 			} else {
 				boolean countOnly = mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME
-						|| mod.effect == Effect.ON_DAMAGE_BEES || mod.effect == Effect.ON_DAMAGE_INVULN;
+						|| mod.effect == Effect.ON_DAMAGE_BEES || mod.effect == Effect.ON_DAMAGE_INVULN
+						|| mod.effect == Effect.SUMMON_COUNT;
 				int amount = countOnly ? Math.round(mod.amount) : Math.round(mod.amount * 100f);
 				// The official text already states this percentage; don't print a second, potentially conflicting line.
 				if (!countOnly && hasPercent(official, amount)) continue;
@@ -797,6 +800,14 @@ public class TerrariaAccessory extends Item {
 		return 1f + sum(Effect.VIEW_RANGE);
 	}
 
+	public static float summonDamageMultiplier(){
+		return 1f + sum(Effect.SUMMON_DAMAGE);
+	}
+
+	public static boolean summonKnockback(){
+		return sum(Effect.SUMMON_KNOCKBACK) > 0f;
+	}
+
 	public static boolean fallImmune(){
 		return sum(Effect.FALL_IMMUNE) > 0f || sum(Effect.FALL_RESIST) >= 1f;
 	}
@@ -859,9 +870,10 @@ public class TerrariaAccessory extends Item {
 			Buff.prolong(target, Invulnerability.class, invuln);
 		}
 
-		int bees = Math.round(sum(Effect.ON_DAMAGE_BEES));
-		if (bees > 0f){
-			for (int i = 0; i < Math.min(4, bees); i++){
+		float baseBees = sum(Effect.ON_DAMAGE_BEES);
+		if (baseBees > 0f){
+			int bees = Math.round(baseBees + sum(Effect.SUMMON_COUNT));
+			for (int i = 0; i < Math.min(8, bees); i++){
 				spawnAllyBee(target);
 			}
 		}

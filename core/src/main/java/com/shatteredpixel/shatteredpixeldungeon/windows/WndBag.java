@@ -301,7 +301,14 @@ public class WndBag extends WndTabbed {
 							selector.onSelect(accessory);
 						}
 					} else {
-						unequipAccessory(accessory);
+						Game.scene().addToFront(new WndOptions(new ItemSprite(accessory), accessory.title(), accessory.desc(),
+								Messages.get("items.terrariaaccessory.ac_unequip"),
+								Messages.get("items.terrariaaccessory.cancel")){
+							@Override
+							protected void onSelect( int index ){
+								if (index == 0) unequipAccessory(accessory);
+							}
+						});
 					}
 				}
 

@@ -29,6 +29,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Levitation;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
@@ -63,7 +65,9 @@ public class TerrariaAccessory extends Item {
 		SPEED, MAX_HP, DAMAGE, DAMAGE_TAKEN, ACCURACY, EVASION, ATTACK_SPEED, KNOCKBACK_IMMUNE, DEBUFF_RESIST,
 		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR, FLIGHT, FLIGHT_TIME,
 		ON_DAMAGE_BEES, BEE_BOOST, ON_DAMAGE_INVULN, DEBUFF_IMMUNE, FIRE_IMMUNE,
-		JUMP, DASH, MIRROR
+		JUMP, DASH, MIRROR,
+		POTION_BOOST, SPELL_DAMAGE, WAND_RECHARGE,
+		BONE_HELM, BONE_GLOVE, SPORE_SAC, CRIT_CHANCE
 	}
 
 	/** Temporary movement-speed boost from Panic Necklace-like effects. */
@@ -222,12 +226,22 @@ public class TerrariaAccessory extends Item {
 	private static final float PANIC_MAX_BONUS = 0.3f;
 	private static final float JUMP_COOLDOWN = 5f;
 	private static final float MIRROR_COOLDOWN = 20f;
+	private static final float BONE_HELM_COOLDOWN = 3f;
+	private static final float SPORE_SAC_COOLDOWN = 3f;
 
 	public static class JumpCooldown extends FlavourBuff {
 		{ announced = false; }
 	}
 
 	public static class MirrorCooldown extends FlavourBuff {
+		{ announced = false; }
+	}
+
+	public static class BoneHelmCooldown extends FlavourBuff {
+		{ announced = false; }
+	}
+
+	public static class SporeSacCooldown extends FlavourBuff {
 		{ announced = false; }
 	}
 
@@ -382,7 +396,8 @@ public class TerrariaAccessory extends Item {
 		for (Mod mod : def.mods){
 			if (sb.length() > 0) sb.append('\n');
 			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE
-					|| mod.effect == Effect.JUMP || mod.effect == Effect.DASH || mod.effect == Effect.MIRROR){
+					|| mod.effect == Effect.JUMP || mod.effect == Effect.DASH || mod.effect == Effect.MIRROR
+					|| mod.effect == Effect.BONE_HELM || mod.effect == Effect.BONE_GLOVE || mod.effect == Effect.SPORE_SAC){
 				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT)));
 			} else {
 				int amount = (mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME
@@ -706,6 +721,31 @@ public class TerrariaAccessory extends Item {
 		hero.spendAndNext(1f);
 	}
 
+
+	public static void onHeroAttack( Char target, int damage ){
+		if (target == null || !target.isAlive() || damage <= 0 || Dungeon.hero == null) return;
+		if (sum(Effect.BONE_GLOVE) > 0f && Random.Float() < 0.25f){
+			int extra = Math.max(1, Math.round(damage * 0.3f));
+			target.damage(extra, Dungeon.hero);
+		}
+	}
+
+	public static float potionBoostMultiplier(){
+		return 1f + sum(Effect.POTION_BOOST);
+	}
+
+	public static float spellDamageMultiplier(){
+		return 1f + sum(Effect.SPELL_DAMAGE);
+	}
+
+	public static float wandRechargeMultiplier(){
+		return 1f + sum(Effect.WAND_RECHARGE);
+	}
+
+	public static float critChance(){
+		return sum(Effect.CRIT_CHANCE);
+	}
+
 	/** Called after the hero actually loses HP to a hit. */
 	public static void onHeroDamaged( Char target, int damage ){
 		if (target == null || target != Dungeon.hero || damage <= 0) return;
@@ -724,6 +764,35 @@ public class TerrariaAccessory extends Item {
 					Buff.affect(ch, Amok.class, 2f);
 				}
 			}
+		}
+
+		if (sum(Effect.BONE_HELM) > 0f && target.buff(BoneHelmCooldown.class) == null){
+			boolean hit = false;
+			for (Char ch : Actor.chars()){
+				if (ch != target && ch.alignment == Char.Alignment.ENEMY
+						&& Dungeon.level.distance(ch.pos, target.pos) <= 2){
+					ch.damage(Math.max(1, Math.round(target.damageRoll() * 0.4f)), target);
+					if (ch.isAlive()) Buff.prolong(ch, Weakness.class, 2f);
+					hit = true;
+				}
+			}
+			if (hit) Buff.affect(target, BoneHelmCooldown.class, BONE_HELM_COOLDOWN);
+		}
+
+		if (sum(Effect.SPORE_SAC) > 0f && target.buff(SporeSacCooldown.class) == null){
+			boolean hit = false;
+			for (Char ch : Actor.chars()){
+				if (ch != target && ch.alignment == Char.Alignment.ENEMY
+						&& Dungeon.level.distance(ch.pos, target.pos) <= 2){
+					ch.damage(Math.max(1, Math.round(target.damageRoll() * 0.2f)), target);
+					if (ch.isAlive()){
+						Poison poison = Buff.affect(ch, Poison.class);
+						if (poison != null) poison.set(3f);
+					}
+					hit = true;
+				}
+			}
+			if (hit) Buff.affect(target, SporeSacCooldown.class, SPORE_SAC_COOLDOWN);
 		}
 
 		float invuln = sum(Effect.ON_DAMAGE_INVULN);

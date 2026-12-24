@@ -38,9 +38,10 @@ public class Challenges {
 	public static final int STRONGER_BOSSES 	= 256;
 	public static final int MAHORAGA			= 512;
 	public static final int OPEN_WORLD			= 1024;
+	public static final int ACCESSORY_TEST		= 2048;
 
-	public static final int MAX_VALUE           = 2047;
-	public static final int MAX_CHALS           = 10;
+	public static final int MAX_VALUE           = 4095;
+	public static final int MAX_CHALS           = 11;
 
 	public static final String[] NAME_IDS = {
 			"champion_enemies",
@@ -52,11 +53,12 @@ public class Challenges {
 			"swarm_intelligence",
 			"darkness",
 			"no_scrolls",
-			"mahoraga"
+			"mahoraga",
+			"accessory_test"
 	};
 
 	public static final int[] MASKS = {
-			CHAMPION_ENEMIES, STRONGER_BOSSES, NO_FOOD, NO_ARMOR, NO_HEALING, NO_HERBALISM, SWARM_INTELLIGENCE, DARKNESS, NO_SCROLLS, MAHORAGA
+			CHAMPION_ENEMIES, STRONGER_BOSSES, NO_FOOD, NO_ARMOR, NO_HEALING, NO_HERBALISM, SWARM_INTELLIGENCE, DARKNESS, NO_SCROLLS, MAHORAGA, ACCESSORY_TEST
 	};
 
 	public static int activeChallenges(){

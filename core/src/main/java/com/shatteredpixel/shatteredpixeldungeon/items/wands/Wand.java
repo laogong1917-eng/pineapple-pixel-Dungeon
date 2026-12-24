@@ -39,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -855,6 +856,7 @@ public abstract class Wand extends Item {
 			if (Regeneration.regenOn()) {
 				float chargeToGain = (1f / turnsToCharge);
 				chargeToGain *= RingOfEnergy.rechargeSpeedMultiplier(target);
+				chargeToGain *= TerrariaAccessory.wandRechargeMultiplier();
 
 				if (target instanceof Hero
 						&& ((Hero) target).heroClass != HeroClass.CLERIC

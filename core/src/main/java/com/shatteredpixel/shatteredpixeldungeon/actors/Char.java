@@ -529,6 +529,15 @@ public abstract class Char extends Actor {
 				dmg *= 0.67f;
 			}
 
+			boolean critical = false;
+			if (this == Dungeon.hero){
+				float critChance = TerrariaAccessory.critChance();
+				if (critChance > 0f && Random.Float() < critChance){
+					dmg *= 1.5f;
+					critical = true;
+				}
+			}
+
 			int effectiveDamage = enemy.defenseProc( this, Math.round(dmg) );
 			//do not trigger on-hit logic if defenseProc returned a negative value
 			if (effectiveDamage >= 0) {
@@ -559,6 +568,13 @@ public abstract class Char extends Actor {
 			}
 
 			enemy.damage( effectiveDamage, this );
+
+			if (this == Dungeon.hero){
+				if (critical && effectiveDamage > 0 && enemy.sprite != null){
+					enemy.sprite.showStatus(CharSprite.NEGATIVE, Messages.get("items.terrariaaccessory.crit"));
+				}
+				TerrariaAccessory.onHeroAttack(enemy, effectiveDamage);
+			}
 
 			if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);
 			if (buff(FrostImbue.class) != null) buff(FrostImbue.class).proc(enemy);

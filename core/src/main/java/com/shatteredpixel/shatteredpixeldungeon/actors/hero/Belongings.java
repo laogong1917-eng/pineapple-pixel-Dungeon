@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
@@ -66,6 +67,9 @@ public class Belongings implements Iterable<Item> {
 			if (Dungeon.hero != null && Dungeon.hero.belongings.secondWep != null){
 				//secondary weapons still occupy an inv. slot
 				cap--;
+			}
+			if (Dungeon.isChallenged(Challenges.ACCESSORY_TEST)){
+				cap = Math.max(cap, 100);
 			}
 			return cap;
 		}

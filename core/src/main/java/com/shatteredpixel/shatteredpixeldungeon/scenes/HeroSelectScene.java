@@ -924,6 +924,7 @@ public class HeroSelectScene extends PixelScene {
 							int chals = optChals.getSelectedValue();
 							ArrayList<Integer> chalMasks = new ArrayList<>();
 							for (int mask : Challenges.MASKS){
+								if (mask == Challenges.ACCESSORY_TEST) continue;
 								chalMasks.add(mask);
 							}
 							Random.shuffle(chalMasks);

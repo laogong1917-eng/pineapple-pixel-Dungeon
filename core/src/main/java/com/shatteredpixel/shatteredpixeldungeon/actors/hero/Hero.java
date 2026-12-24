@@ -93,6 +93,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap.Type;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
@@ -269,6 +270,7 @@ public class Hero extends Char {
 		if (buff(ElixirOfMight.HTBoost.class) != null){
 			HT += buff(ElixirOfMight.HTBoost.class).boost();
 		}
+		HT += TerrariaAccessory.maxHpBonus();
 		
 		if (boostHP){
 			HP += Math.max(HT - curHT, 0);
@@ -501,9 +503,6 @@ public class Hero extends Char {
 	
 	@Override
 	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
-		if (belongings.attackingWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaWeapon){
-			((com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaWeapon)belongings.attackingWeapon()).playUseSound();
-		}
 		boolean result = super.attack(enemy, dmgMulti, dmgBonus, accMulti);
 		if (!(belongings.attackingWeapon() instanceof MissileWeapon)){
 			if (buff(Talent.PreciseAssaultTracker.class) != null){
@@ -522,6 +521,7 @@ public class Hero extends Char {
 		
 		float accuracy = 1;
 		accuracy *= RingOfAccuracy.accuracyMultiplier( this );
+		accuracy *= TerrariaAccessory.accuracyMultiplier();
 		
 		//precise assault and liquid agility
 		if (!(wep instanceof MissileWeapon)) {
@@ -590,6 +590,7 @@ public class Hero extends Char {
 		float evasion = defenseSkill;
 		
 		evasion *= RingOfEvasion.evasionMultiplier( this );
+		evasion *= TerrariaAccessory.evasionMultiplier();
 
 		if (buff(Talent.LiquidAgilEVATracker.class) != null){
 			if (pointsInTalent(Talent.LIQUID_AGILITY) == 1){
@@ -711,6 +712,7 @@ public class Hero extends Char {
 		}
 
 		if (dmg < 0) dmg = 0;
+		dmg = Math.round(dmg * TerrariaAccessory.damageMultiplier());
 		return dmg;
 	}
 
@@ -748,6 +750,7 @@ public class Hero extends Char {
 		}
 
 		speed = AscensionChallenge.modifyHeroSpeed(speed);
+		speed *= TerrariaAccessory.speedMultiplier();
 		
 		return speed;
 		
@@ -802,7 +805,7 @@ public class Hero extends Char {
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 			
-			return delay * belongings.attackingWeapon().delayFactor( this );
+			return delay * belongings.attackingWeapon().delayFactor( this ) * TerrariaAccessory.attackDelayMultiplier();
 			
 		} else {
 			//Normally putting furor speed on unarmed attacks would be unnecessary
@@ -820,7 +823,7 @@ public class Hero extends Char {
 				delay = ((Weapon)belongings.weapon).augment.delayFactor(delay);
 			}
 
-			return delay/speed;
+			return delay/speed * TerrariaAccessory.attackDelayMultiplier();
 		}
 	}
 

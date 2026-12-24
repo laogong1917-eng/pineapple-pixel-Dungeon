@@ -1,0 +1,214 @@
+/*
+ * Pixel Dungeon
+ * Copyright (C) 2012-2015 Oleg Dolya
+ *
+ * Shattered Pixel Dungeon
+ * Copyright (C) 2014-2026 Evan Debenham
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.items.accessories;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.watabou.utils.Bundle;
+
+import java.util.Locale;
+
+/**
+ * A passive Terraria-style accessory. Unlike magical-catalyst trinkets,
+ * these are ordinary Terraria accessory items and can be transmuted.
+ */
+public class TerrariaAccessory extends Item {
+
+	public enum Effect {
+		SPEED, MAX_HP, DAMAGE, DAMAGE_TAKEN, ACCURACY, EVASION, ATTACK_SPEED, KNOCKBACK_IMMUNE, DEBUFF_RESIST
+	}
+
+	public static class Mod {
+		public final Effect effect;
+		public final float amount;
+
+		public Mod( Effect effect, float amount ){
+			this.effect = effect;
+			this.amount = amount;
+		}
+	}
+
+	public static class Def {
+		public final String key;
+		public final int image;
+		public final int rarity;
+		public final Mod[] mods;
+
+		public Def( String key, int image, int rarity, Mod... mods ){
+			this.key = key;
+			this.image = image;
+			this.rarity = rarity;
+			this.mods = mods;
+		}
+	}
+
+	private static final String KEY = "accessory";
+	private Def def;
+
+	{
+		unique = true;
+		levelKnown = true;
+		cursedKnown = true;
+	}
+
+	public TerrariaAccessory(){}
+
+	public TerrariaAccessory( Def def ){
+		this.def = def;
+		this.image = def.image;
+	}
+
+	@Override
+	public boolean isSimilar( Item item ){
+		return item instanceof TerrariaAccessory
+				&& def != null
+				&& ((TerrariaAccessory)item).def != null
+				&& def.key.equals(((TerrariaAccessory)item).def.key);
+	}
+
+	public String accessoryKey(){
+		return def == null ? super.name() : def.key;
+	}
+
+	@Override
+	public String name(){
+		if (def == null) return super.name();
+		return Messages.get("items.terrariaaccessory." + def.key + ".name");
+	}
+
+	@Override
+	public int value(){
+		return def == null ? 0 : 5000 * Math.max(1, def.rarity);
+	}
+
+	@Override
+	public boolean isUpgradable(){
+		return false;
+	}
+
+	@Override
+	public boolean collect( Bag container ){
+		boolean result = super.collect(container);
+		if (result && Dungeon.hero != null) Dungeon.hero.updateHT(false);
+		return result;
+	}
+
+	@Override
+	protected void onDetach(){
+		super.onDetach();
+		if (Dungeon.hero != null) Dungeon.hero.updateHT(false);
+	}
+
+	@Override
+	public String info(){
+		return super.info() + "\n\n" + statsDesc();
+	}
+
+	public String statsDesc(){
+		if (def == null || def.mods.length == 0) return "";
+		StringBuilder sb = new StringBuilder();
+		for (Mod mod : def.mods){
+			if (sb.length() > 0) sb.append('\n');
+			if (mod.effect == Effect.KNOCKBACK_IMMUNE){
+				sb.append(Messages.get(this, "effect_knockback_immune"));
+			} else {
+				int amount = mod.effect == Effect.MAX_HP
+						? Math.round(mod.amount)
+						: Math.round(mod.amount * 100f);
+				sb.append(Messages.get(this, "effect_" + mod.effect.name().toLowerCase(Locale.ROOT), amount));
+			}
+		}
+		return sb.toString();
+	}
+
+	@Override
+	public void storeInBundle( Bundle bundle ){
+		super.storeInBundle(bundle);
+		if (def != null) bundle.put(KEY, def.key);
+	}
+
+	@Override
+	public void restoreFromBundle( Bundle bundle ){
+		super.restoreFromBundle(bundle);
+		def = TerrariaAccessoryCatalog.byKey(bundle.getString(KEY));
+		if (def != null) image = def.image;
+	}
+
+	// ---------------------------------------------------------------------
+	// Shared bonuses for the current hero. Accessories are passive while held.
+	// ---------------------------------------------------------------------
+
+	public static float sum( Effect effect ){
+		if (Dungeon.hero == null || Dungeon.hero.belongings == null) return 0f;
+		float total = 0f;
+		for (Item item : Dungeon.hero.belongings){
+			if (item instanceof TerrariaAccessory){
+				TerrariaAccessory accessory = (TerrariaAccessory)item;
+				if (accessory.def == null) continue;
+				for (Mod mod : accessory.def.mods){
+					if (mod.effect == effect) total += mod.amount;
+				}
+			}
+		}
+		return total;
+	}
+
+	public static float damageMultiplier(){
+		return 1f + sum(Effect.DAMAGE);
+	}
+
+	public static float damageTakenMultiplier(){
+		return Math.max(0.1f, 1f - sum(Effect.DAMAGE_TAKEN));
+	}
+
+	public static float speedMultiplier(){
+		return 1f + sum(Effect.SPEED);
+	}
+
+	public static int maxHpBonus(){
+		return Math.max(0, Math.round(sum(Effect.MAX_HP)));
+	}
+
+	public static float accuracyMultiplier(){
+		return 1f + sum(Effect.ACCURACY);
+	}
+
+	public static float evasionMultiplier(){
+		return 1f + sum(Effect.EVASION);
+	}
+
+	public static float attackDelayMultiplier(){
+		return 1f / (1f + Math.max(0f, sum(Effect.ATTACK_SPEED)));
+	}
+
+	public static boolean knockbackImmune(){
+		return sum(Effect.KNOCKBACK_IMMUNE) > 0f;
+	}
+
+	public static float debuffDurationMultiplier( Char target ){
+		if (target != Dungeon.hero) return 1f;
+		return Math.max(0.25f, 1f - sum(Effect.DEBUFF_RESIST));
+	}
+}

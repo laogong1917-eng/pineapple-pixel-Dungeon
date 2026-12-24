@@ -52,10 +52,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaTierOneChest;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.items.TransmutationTable;
+import com.shatteredpixel.shatteredpixeldungeon.items.TerrariaAccessoryChest;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
@@ -304,10 +304,9 @@ public class Dungeon {
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );
-		new TerrariaTierOneChest().collect();
-		starterChestGiven = true;
 		if (isChallenged(Challenges.MAHORAGA)) new WheelOfMahoraga().collect();
 		new TransmutationTable().identify().collect();
+		new TerrariaAccessoryChest().identify().collect();
 	}
 
 	public static boolean isChallenged( int mask ) {
@@ -635,8 +634,6 @@ public class Dungeon {
 	private static final String HERO		= "hero";
 	private static final String DEPTH		= "depth";
 	private static final String BRANCH		= "branch";
-	private static final String STARTER_CHEST = "terraria_starter_chest";
-	private static boolean starterChestGiven;
 	private static final String CYCLE_TURN	= "cycle_turn";
 	private static final String GENERATED_LEVELS    = "generated_levels";
 	private static final String GOLD		= "gold";
@@ -665,7 +662,6 @@ public class Dungeon {
 			bundle.put( HERO, hero );
 			bundle.put( DEPTH, depth );
 			bundle.put( BRANCH, branch );
-			bundle.put( STARTER_CHEST, starterChestGiven );
 			bundle.put( CYCLE_TURN, cycleTurn );
 			CampWeather.store( bundle );
 			CampUpgrades.store( bundle );
@@ -849,12 +845,6 @@ public class Dungeon {
 		
 		depth = bundle.getInt( DEPTH );
 		branch = bundle.getInt( BRANCH );
-
-		starterChestGiven = bundle.getBoolean( STARTER_CHEST );
-		if (!starterChestGiven && depth == 1 && branch == 0 && hero != null){
-			new TerrariaTierOneChest().collect();
-			starterChestGiven = true;
-		}
 
 		gold = bundle.getInt( GOLD );
 		energy = bundle.getInt( ENERGY );

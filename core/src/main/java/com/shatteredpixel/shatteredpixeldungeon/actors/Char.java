@@ -128,11 +128,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaMagicDamage;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaPhysicalDamage;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic;
@@ -936,10 +935,6 @@ public abstract class Char extends Actor {
 			Char attacker = null;
 			if (src instanceof Char){
 				attacker = (Char)src;
-			} else if (src instanceof TerrariaMagicDamage){
-				attacker = ((TerrariaMagicDamage)src).attacker;
-			} else if (src instanceof TerrariaPhysicalDamage){
-				attacker = ((TerrariaPhysicalDamage)src).attacker;
 			} else if (src instanceof Item && Dungeon.hero != null && this != Dungeon.hero){
 				attacker = Dungeon.hero;
 			} else if (Actor.currentActor() instanceof Char){
@@ -1044,6 +1039,7 @@ public abstract class Char extends Actor {
 		}
 		damage *= mahoragaResist;
 		damage *= mahoragaAttack;
+		if (this == Dungeon.hero) damage *= TerrariaAccessory.damageTakenMultiplier();
 
 		dmg = Math.round(damage);
 

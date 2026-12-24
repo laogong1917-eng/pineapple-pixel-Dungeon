@@ -130,7 +130,6 @@ abstract public class Weapon extends KindOfWeapon {
 	protected float availableUsesToID = usesToID()/2f;
 	
 	public Enchantment enchantment;
-	public WeaponPrefix prefix;
 	public boolean enchantHardened = false;
 	public boolean curseInfusionBonus = false;
 	public boolean masteryPotionBonus = false;
@@ -184,7 +183,7 @@ abstract public class Weapon extends KindOfWeapon {
 		if (this instanceof MissileWeapon
 				&& ((MissileWeapon) this).durabilityLeft() <= ((MissileWeapon) this).durabilityPerUse()
 				&& ((MissileWeapon) this).parent == null){
-			return applyPrefixCrit(damage);
+			return damage;
 		}
 		
 		if (!levelKnown && attacker == Dungeon.hero) {
@@ -205,8 +204,7 @@ abstract public class Weapon extends KindOfWeapon {
 			}
 		}
 
-		applyPrefixKnockback(attacker, defender);
-		return applyPrefixCrit(damage);
+		return damage;
 	}
 	
 	public void onHeroGainExp( float levelPercent, Hero hero ){
@@ -221,7 +219,6 @@ abstract public class Weapon extends KindOfWeapon {
 	private static final String USES_LEFT_TO_ID = "uses_left_to_id";
 	private static final String AVAILABLE_USES  = "available_uses";
 	private static final String ENCHANTMENT	    = "enchantment";
-	private static final String PREFIX			= "prefix";
 	private static final String ENCHANT_HARDENED = "enchant_hardened";
 	private static final String CURSE_INFUSION_BONUS = "curse_infusion_bonus";
 	private static final String MASTERY_POTION_BONUS = "mastery_potion_bonus";
@@ -233,7 +230,6 @@ abstract public class Weapon extends KindOfWeapon {
 		bundle.put( USES_LEFT_TO_ID, usesLeftToID );
 		bundle.put( AVAILABLE_USES, availableUsesToID );
 		bundle.put( ENCHANTMENT, enchantment );
-		bundle.put( PREFIX, prefix == null ? "" : prefix.key );
 		bundle.put( ENCHANT_HARDENED, enchantHardened );
 		bundle.put( CURSE_INFUSION_BONUS, curseInfusionBonus );
 		bundle.put( MASTERY_POTION_BONUS, masteryPotionBonus );
@@ -246,7 +242,6 @@ abstract public class Weapon extends KindOfWeapon {
 		usesLeftToID = bundle.getFloat( USES_LEFT_TO_ID );
 		availableUsesToID = bundle.getFloat( AVAILABLE_USES );
 		enchantment = (Enchantment)bundle.get( ENCHANTMENT );
-		prefix = WeaponPrefix.byKey( bundle.getString( PREFIX ) );
 		enchantHardened = bundle.getBoolean( ENCHANT_HARDENED );
 		curseInfusionBonus = bundle.getBoolean( CURSE_INFUSION_BONUS );
 		masteryPotionBonus = bundle.getBoolean( MASTERY_POTION_BONUS );
@@ -292,56 +287,6 @@ abstract public class Weapon extends KindOfWeapon {
 	}
 	
 	@Override
-	public int damageRoll(Char owner) {
-		int dmg = super.damageRoll(owner);
-		return prefix == null ? dmg : Math.round(dmg * prefix.damage);
-	}
-
-	protected int applyPrefixCrit(int damage) {
-		//Terraria critical strikes deal double damage
-		if (prefix != null && prefix.crit > 0 && Random.Float() < prefix.crit / 100f) {
-			damage = Math.round(damage * 2f);
-		}
-		return damage;
-	}
-
-	protected void applyPrefixKnockback(Char attacker, Char defender) {
-		if (prefix == null || prefix.knockback <= 1.0f
-				|| !(this instanceof MeleeWeapon)
-				|| defender == null || !defender.isAlive()
-				|| attacker == null || attacker.sprite == null
-				|| defender.alignment == attacker.alignment){
-			return;
-		}
-		if (Random.Float() >= 0.5f){
-			return;
-		}
-		final Char source = attacker;
-		final Char target = defender;
-		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.add(
-				new com.shatteredpixel.shatteredpixeldungeon.actors.Actor(){
-			{
-				actPriority = VFX_PRIO;
-			}
-			@Override
-			protected boolean act(){
-				com.shatteredpixel.shatteredpixeldungeon.actors.Actor.remove(this);
-				if (target.isAlive() && target.pos != source.pos && Dungeon.level != null){
-					com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica trajectory =
-							new com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica(
-									source.pos, target.pos, com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica.STOP_TARGET);
-					trajectory = new com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica(
-							trajectory.collisionPos, trajectory.path.get(trajectory.path.size()-1),
-							com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica.PROJECTILE);
-					com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave.throwChar(
-							target, trajectory, 1, true, false, source);
-				}
-				return true;
-			}
-		});
-	}
-
-	@Override
 	public float accuracyFactor(Char owner, Char target) {
 		
 		int encumbrance = 0;
@@ -362,7 +307,7 @@ abstract public class Weapon extends KindOfWeapon {
 	@Override
 	public float delayFactor( Char owner ) {
 		float delay = baseDelay(owner) * (1f/speedMultiplier(owner));
-		return prefix == null ? delay : delay / prefix.speed;
+		return delay;
 	}
 
 	protected float baseDelay( Char owner ){
@@ -393,23 +338,17 @@ abstract public class Weapon extends KindOfWeapon {
 		if (owner instanceof Hero && RingOfForce.fightingUnarmed((Hero) owner)){
 			reach = 1; //brawlers stance benefits from enchantments, but not innate reach
 			if (!RingOfForce.unarmedGetsWeaponEnchantment((Hero) owner)){
-				return applyPrefixReach(reach);
+				return reach;
 			}
 		}
 		if (owner instanceof Hero && owner.buff(AscendedForm.AscendBuff.class) != null){
 			reach += 2;
 		}
 		if (hasEnchant(Projecting.class, owner)){
-			return applyPrefixReach(reach + Math.round(Enchantment.genericProcChanceMultiplier(owner)));
+			return reach + Math.round(Enchantment.genericProcChanceMultiplier(owner));
 		} else {
-			return applyPrefixReach(reach);
+			return reach;
 		}
-	}
-
-	private int applyPrefixReach(int reach) {
-		if (prefix == null) return Math.max(1, reach);
-		int bonus = prefix.size >= 1.1f ? 1 : (prefix.size <= 0.9f ? -1 : 0);
-		return Math.max(1, reach + bonus);
 	}
 
 	public int STRReq(){
@@ -479,7 +418,7 @@ abstract public class Weapon extends KindOfWeapon {
 		} else {
 			baseName = enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.name(super.name()) : super.name();
 		}
-		return prefix == null ? baseName : prefix.name() + " " + baseName;
+		return baseName;
 	}
 	
 	@Override
@@ -511,12 +450,6 @@ abstract public class Weapon extends KindOfWeapon {
 			}
 
 		Random.popGenerator();
-
-		//Terraria-style prefixes are rolled for melee weapons as they are generated
-		if (prefix == null && this instanceof MeleeWeapon && Random.Float() < 0.5f){
-			boolean allowSize = !(this instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaCastWeapon);
-			prefix = WeaponPrefix.random(allowSize);
-		}
 
 		return this;
 	}

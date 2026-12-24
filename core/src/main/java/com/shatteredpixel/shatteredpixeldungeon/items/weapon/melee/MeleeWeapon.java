@@ -313,10 +313,6 @@ public class MeleeWeapon extends Weapon {
 		if (levelKnown) {
 			int minDmg = augment.damageFactor(min());
 			int maxDmg = augment.damageFactor(max());
-			if (prefix != null){
-				minDmg = Math.round(minDmg * prefix.damage);
-				maxDmg = Math.round(maxDmg * prefix.damage);
-			}
 			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_known", tier, minDmg, maxDmg, STRReq());
 			if (Dungeon.hero != null) {
 				if (STRReq() > Dungeon.hero.STR()) {
@@ -335,9 +331,6 @@ public class MeleeWeapon extends Weapon {
 		String statsInfo = statsInfo();
 		if (!statsInfo.equals("")) info += "\n\n" + statsInfo;
 
-		if (prefix != null){
-			info += "\n\n" + prefix.desc();
-		}
 
 		switch (augment) {
 			case SPEED:
@@ -418,9 +411,6 @@ public class MeleeWeapon extends Weapon {
 		}
 		if (levelKnown && level() > 0) {
 			price *= (level() + 1);
-		}
-		if (prefix != null){
-			price = Math.round(price * prefix.value);
 		}
 		if (price < 1) {
 			price = 1;

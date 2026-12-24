@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessoryCatalog;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -335,7 +336,7 @@ public class ShopRoom extends SpecialRoom {
 		}
 
 		Item rare;
-		switch (Random.Int(10)){
+		switch (Random.Int(11)){
 			case 0:
 				rare = Generator.random( Generator.Category.WAND );
 				rare.level( 0 );
@@ -346,6 +347,9 @@ public class ShopRoom extends SpecialRoom {
 				break;
 			case 2:
 				rare = Generator.random( Generator.Category.ARTIFACT );
+				break;
+			case 3:
+				rare = TerrariaAccessoryCatalog.randomAccessory();
 				break;
 			default:
 				rare = new Stylus();

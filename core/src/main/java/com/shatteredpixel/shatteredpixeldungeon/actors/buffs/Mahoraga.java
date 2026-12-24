@@ -12,10 +12,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.WheelOfMahoraga;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaCastWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaMagicDamage;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaMeleeWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaPhysicalDamage;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -213,12 +209,7 @@ public class Mahoraga extends Buff {
 		if (ch == null || weapon == null || !isActive(ch)) return false;
 		Mahoraga buff = ch.buff(Mahoraga.class);
 		if (buff == null) return false;
-		String key;
-		if (weapon instanceof TerrariaCastWeapon && ((TerrariaCastWeapon)weapon).isMagic()){
-			key = TerrariaMagicDamage.class.getName() + ":" + ((TerrariaCastWeapon)weapon).weaponKey();
-		} else {
-			key = weapon.getClass().getName();
-		}
+		String key = weapon.getClass().getName();
 		return buff.attack.getOrDefault(key, 0) >= MAX_ADAPTATION;
 	}
 
@@ -307,13 +298,7 @@ public class Mahoraga extends Buff {
 	}
 
 	private String equipmentKey(Item item){
-		String key = "equip:" + item.getClass().getName();
-		if (item instanceof TerrariaMeleeWeapon){
-			key += ":" + ((TerrariaMeleeWeapon)item).weaponKey();
-		} else if (item instanceof TerrariaCastWeapon){
-			key += ":" + ((TerrariaCastWeapon)item).weaponKey();
-		}
-		return key;
+		return "equip:" + item.getClass().getName();
 	}
 
 	private String equipmentLabel(Item item){
@@ -360,23 +345,7 @@ public class Mahoraga extends Buff {
 			return specialLabel(cls.getSimpleName());
 		}
 
-		if (src instanceof TerrariaMagicDamage){
-			String weapon = ((TerrariaMagicDamage) src).weaponKey;
-			String name = terrariaName(weapon);
-			if (name != null) return name;
-		} else if (src instanceof TerrariaPhysicalDamage){
-			String weapon = ((TerrariaPhysicalDamage) src).weaponKey;
-			String name = terrariaName(weapon);
-			if (name != null) return name;
-		} else if (src instanceof TerrariaCastWeapon){
-			String name = safe(((TerrariaCastWeapon) src).name(), null);
-			if (name == null) name = terrariaName(((TerrariaCastWeapon) src).weaponKey());
-			if (name != null) return name;
-		} else if (src instanceof TerrariaMeleeWeapon){
-			String name = safe(((TerrariaMeleeWeapon) src).name(), null);
-			if (name == null) name = terrariaName(((TerrariaMeleeWeapon) src).weaponKey());
-			if (name != null) return name;
-		} else if (src instanceof Char){
+		if (src instanceof Char){
 			String name = safe(((Char) src).name(), Messages.get(this, "src_character"));
 			if (src instanceof Hero){
 				KindOfWeapon weapon = ((Hero) src).belongings.attackingWeapon();
@@ -414,13 +383,6 @@ public class Mahoraga extends Buff {
 		return Messages.get(this, "src_other");
 	}
 
-	private String terrariaName(String key){
-		if (key == null) return null;
-		String name = safe(Messages.get("items.weapon.cast." + key + ".name"), null);
-		if (name == null) name = safe(Messages.get("items.weapon.terraria." + key + ".name"), null);
-		return name;
-	}
-
 	private String safe(String message, String fallback){
 		if (message == null || message.isEmpty() || message.startsWith("!!!")) return fallback;
 		return message;
@@ -429,28 +391,9 @@ public class Mahoraga extends Buff {
 	private String sourceKey(Object src){
 		if (src == null) return "unknown";
 		String key = src instanceof Class ? ((Class<?>)src).getName() : src.getClass().getName();
-		if (src instanceof TerrariaMagicDamage){
-			String weapon = ((TerrariaMagicDamage) src).weaponKey;
-			if (weapon != null) key += ":" + weapon;
-		} else if (src instanceof TerrariaPhysicalDamage){
-			String weapon = ((TerrariaPhysicalDamage) src).weaponKey;
-			if (weapon != null) key += ":" + weapon;
-		} else if (src instanceof TerrariaCastWeapon){
-			String weapon = ((TerrariaCastWeapon) src).weaponKey();
-			if (weapon != null) key += ":" + weapon;
-		} else if (src instanceof TerrariaMeleeWeapon){
-			String weapon = ((TerrariaMeleeWeapon) src).weaponKey();
-			if (weapon != null) key += ":" + weapon;
-		} else if (src instanceof Hero){
+		if (src instanceof Hero){
 			KindOfWeapon weapon = ((Hero) src).belongings.attackingWeapon();
-			if (weapon != null){
-				key += ":" + weapon.getClass().getName();
-				if (weapon instanceof TerrariaMeleeWeapon){
-					key += ":" + ((TerrariaMeleeWeapon) weapon).weaponKey();
-				} else if (weapon instanceof TerrariaCastWeapon){
-					key += ":" + ((TerrariaCastWeapon) weapon).weaponKey();
-				}
-			}
+			if (weapon != null) key += ":" + weapon.getClass().getName();
 		}
 		return key;
 	}

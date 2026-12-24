@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotio
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -164,14 +165,11 @@ public class TransmutationTable extends Item {
 			case "ScrollOfTransmutation":
 			case "ScrollOfEnchantment":
 			case "ScrollOfMetamorphosis":
-			case "ScrollOfReforging":
 			case "PotionOfMastery":
 			case "PotionOfExperience":
 			case "PotionOfDivineInspiration":
 			case "ArcaneResin":
 			case "LiquidMetal":
-			case "TerrariaTestKit":
-			case "TerrariaTierOneChest":
 				return 10000;
 		}
 
@@ -189,7 +187,6 @@ public class TransmutationTable extends Item {
 			MeleeWeapon weapon = (MeleeWeapon)item;
 			base = 2000 + weapon.tier * weapon.tier * 800 + lvl * lvl * 400;
 			if (weapon.hasGoodEnchant()) base = Math.round(base * 1.5f);
-			if (weapon.prefix != null) base = Math.round(base * weapon.prefix.value);
 		} else if (item instanceof MissileWeapon){
 			MissileWeapon weapon = (MissileWeapon)item;
 			base = 600 + weapon.tier * weapon.tier * 250 + lvl * lvl * 200;
@@ -268,7 +265,11 @@ public class TransmutationTable extends Item {
 
 	private String learnedKey( Item item ){
 		// Charge state matters: a half-charged wand is a distinct learned entry.
-		return item.getClass().getName() + ":" + item.level() + ":" + item.status();
+		String key = item.getClass().getName() + ":" + item.level() + ":" + item.status();
+		if (item instanceof TerrariaAccessory){
+			key += ":" + ((TerrariaAccessory)item).accessoryKey();
+		}
+		return key;
 	}
 
 	/**

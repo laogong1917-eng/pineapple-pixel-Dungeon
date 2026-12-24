@@ -821,7 +821,7 @@ public class ItemSpriteSheet {
 	}
 
 	//Terraria accessory icons (real Terraria sprites, packed into the old atlas area)
-	public static final int TERRARIA_ACCESSORY_COUNT = 80;
+	public static final int TERRARIA_ACCESSORY_COUNT = 81;
 	public static final int TERRARIA_ACCESSORY_START = xy(1, 33);
 	static {
 		for (int i = 0; i < TERRARIA_ACCESSORY_COUNT; i++){

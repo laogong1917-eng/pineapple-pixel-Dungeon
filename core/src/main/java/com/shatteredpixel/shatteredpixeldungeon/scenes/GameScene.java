@@ -108,6 +108,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Banner;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CharHealthIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.ui.FlightButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.GameLog;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventoryPane;
@@ -230,6 +231,7 @@ public class GameScene extends PixelScene {
 	private AttackIndicator attack;
 	private LootIndicator loot;
 	private ActionIndicator action;
+	private FlightButton flight;
 	private ResumeIndicator resume;
 
 	{
@@ -579,6 +581,10 @@ public class GameScene extends PixelScene {
 		action = new ActionIndicator();
 		action.camera = uiCamera;
 		add( action );
+
+		flight = new FlightButton();
+		flight.camera = uiCamera;
+		add( flight );
 
 		loot = new LootIndicator();
 		loot.camera = uiCamera;
@@ -1033,10 +1039,13 @@ public class GameScene extends PixelScene {
 			log.newLine();
 		}
 
+		flight.refresh();
+
 		if (updateTags){
 			tagAttack = attack.active;
 			tagLoot = loot.visible;
 			tagAction = action.visible;
+			tagFlight = flight.visible;
 			tagResume = resume.visible;
 
 			layoutTags();
@@ -1044,16 +1053,19 @@ public class GameScene extends PixelScene {
 		} else if (tagAttack != attack.active ||
 				tagLoot != loot.visible ||
 				tagAction != action.visible ||
+				tagFlight != flight.visible ||
 				tagResume != resume.visible) {
 
 			boolean tagAppearing = (attack.active && !tagAttack) ||
 									(loot.visible && !tagLoot) ||
 									(action.visible && !tagAction) ||
+									(flight.visible && !tagFlight) ||
 									(resume.visible && !tagResume);
 
 			tagAttack = attack.active;
 			tagLoot = loot.visible;
 			tagAction = action.visible;
+			tagFlight = flight.visible;
 			tagResume = resume.visible;
 
 			//if a new tag appears, re-layout tags immediately
@@ -1087,6 +1099,7 @@ public class GameScene extends PixelScene {
 	private boolean tagAttack    = false;
 	private boolean tagLoot      = false;
 	private boolean tagAction    = false;
+	private boolean tagFlight    = false;
 	private boolean tagResume    = false;
 
 	public static void layoutTags() {
@@ -1149,6 +1162,12 @@ public class GameScene extends PixelScene {
 			scene.action.setRect( tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE );
 			scene.action.flip(tagsOnLeft);
 			pos = scene.action.top();
+		}
+
+		if (scene.tagFlight) {
+			scene.flight.setRect( tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE );
+			scene.flight.flip(tagsOnLeft);
+			pos = scene.flight.top();
 		}
 
 		if (scene.tagResume) {

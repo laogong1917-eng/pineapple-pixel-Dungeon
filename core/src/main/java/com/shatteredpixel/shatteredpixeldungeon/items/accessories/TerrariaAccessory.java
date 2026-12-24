@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Levitation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -50,7 +51,7 @@ public class TerrariaAccessory extends Item {
 
 	public enum Effect {
 		SPEED, MAX_HP, DAMAGE, DAMAGE_TAKEN, ACCURACY, EVASION, ATTACK_SPEED, KNOCKBACK_IMMUNE, DEBUFF_RESIST,
-		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR
+		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR, FLIGHT, FLIGHT_TIME
 	}
 
 	/** Temporary movement-speed boost from Panic Necklace-like effects. */
@@ -83,6 +84,90 @@ public class TerrariaAccessory extends Item {
 		public void restoreFromBundle( Bundle bundle ){
 			super.restoreFromBundle(bundle);
 			bonus = bundle.getFloat(BONUS);
+		}
+	}
+
+	/**
+	 * Persistent flight fuel for the hero. While active it keeps a Levitation buff alive
+	 * and consumes one turn of fuel per hero turn. Turning it off keeps the remaining
+	 * fuel; fuel recharges when the hero is standing on solid ground.
+	 */
+	public static class FlightFuel extends Buff {
+		{
+			type = buffType.POSITIVE;
+			announced = false;
+		}
+
+		public int maxTurns = 0;
+		public int turnsLeft = 0;
+		public boolean active = false;
+
+		public void activate(){
+			if (turnsLeft <= 0) return;
+			active = true;
+			if (target != null && target.buff(Levitation.class) == null){
+				Buff.affect(target, Levitation.class, 2f);
+			}
+		}
+
+		public void deactivate(){
+			active = false;
+			if (target != null) Buff.detach(target, Levitation.class);
+		}
+
+		@Override
+		public boolean act(){
+			if (target != null && target.isAlive()){
+				int max = TerrariaAccessory.flightTurns();
+				if (max <= 0){
+					deactivate();
+					detach();
+					return true;
+				}
+				if (active){
+					turnsLeft--;
+					if (turnsLeft <= 0){
+						turnsLeft = 0;
+						deactivate();
+					} else if (target.buff(Levitation.class) == null){
+						Buff.affect(target, Levitation.class, 2f);
+					} else {
+						Buff.prolong(target, Levitation.class, 2f);
+					}
+				} else if (turnsLeft < max && Dungeon.level != null
+						&& !Dungeon.level.pit[target.pos]){
+					//Terraria wings recharge their flight time when landing.
+					turnsLeft = max;
+				}
+			}
+			spend(TICK);
+			return true;
+		}
+
+		@Override
+		public void detach(){
+			if (active) deactivate();
+			super.detach();
+		}
+
+		private static final String MAX_TURNS = "max_turns";
+		private static final String TURNS_LEFT = "turns_left";
+		private static final String ACTIVE = "active";
+
+		@Override
+		public void storeInBundle( Bundle bundle ){
+			super.storeInBundle(bundle);
+			bundle.put(MAX_TURNS, maxTurns);
+			bundle.put(TURNS_LEFT, turnsLeft);
+			bundle.put(ACTIVE, active);
+		}
+
+		@Override
+		public void restoreFromBundle( Bundle bundle ){
+			super.restoreFromBundle(bundle);
+			maxTurns = bundle.getInt(MAX_TURNS);
+			turnsLeft = bundle.getInt(TURNS_LEFT);
+			active = bundle.getBoolean(ACTIVE);
 		}
 	}
 
@@ -216,6 +301,7 @@ public class TerrariaAccessory extends Item {
 		belongings.accessories[slot] = this;
 		detachAll(belongings.backpack);
 		hero.updateHT(false);
+		refreshFlight(hero);
 		return true;
 	}
 
@@ -230,6 +316,7 @@ public class TerrariaAccessory extends Item {
 					return false;
 				}
 				hero.updateHT(false);
+				refreshFlight(hero);
 				return true;
 			}
 		}
@@ -274,7 +361,7 @@ public class TerrariaAccessory extends Item {
 			if (mod.effect == Effect.KNOCKBACK_IMMUNE){
 				sb.append(Messages.get("items.terrariaaccessory.effect_knockback_immune"));
 			} else {
-				int amount = mod.effect == Effect.MAX_HP
+				int amount = (mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME)
 						? Math.round(mod.amount)
 						: Math.round(mod.amount * 100f);
 				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT), amount));
@@ -333,6 +420,53 @@ public class TerrariaAccessory extends Item {
 		if (target == null) return 1f;
 		PanicSpeed buff = target.buff(PanicSpeed.class);
 		return buff == null ? 1f : 1f + buff.bonus;
+	}
+
+	public static int flightTurns(){
+		float base = sum(Effect.FLIGHT);
+		if (base <= 0f) return 0;
+		return Math.max(0, Math.round(base + sum(Effect.FLIGHT_TIME)));
+	}
+
+	private static void syncFlightFuel( FlightFuel fuel, int max ){
+		if (max <= 0){
+			fuel.deactivate();
+			fuel.detach();
+			return;
+		}
+		if (fuel.maxTurns == 0){
+			fuel.maxTurns = max;
+			fuel.turnsLeft = max;
+			return;
+		}
+		if (fuel.maxTurns != max){
+			int diff = max - fuel.maxTurns;
+			fuel.maxTurns = max;
+			fuel.turnsLeft = Math.max(0, Math.min(max, fuel.turnsLeft + diff));
+		}
+	}
+
+	public static void refreshFlight( Char target ){
+		if (target == null || target != Dungeon.hero) return;
+		int max = flightTurns();
+		FlightFuel fuel = target.buff(FlightFuel.class);
+		if (max <= 0){
+			if (fuel != null) syncFlightFuel(fuel, 0);
+			return;
+		}
+		if (fuel != null) syncFlightFuel(fuel, max);
+	}
+
+	/** Turns levitation on/off for the current flight charge. */
+	public static void toggleFlight( Char target ){
+		if (target == null || target != Dungeon.hero) return;
+		int max = flightTurns();
+		if (max <= 0) return;
+		FlightFuel fuel = Buff.affect(target, FlightFuel.class);
+		syncFlightFuel(fuel, max);
+		if (fuel.turnsLeft <= 0) return;
+		if (fuel.active) fuel.deactivate();
+		else fuel.activate();
 	}
 
 	/** Called after the hero actually loses HP to a hit. */

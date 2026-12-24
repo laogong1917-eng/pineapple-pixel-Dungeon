@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingGridPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -49,10 +50,10 @@ public class WndTransmutationTable extends Window {
 	private static final int WIDTH = 176;
 	private static final int HEIGHT = 232;
 	private static final long DISPLAY_EMC = 1_000_000L;
-	private static final int LEARNED_GRID_Y = 84;
-	private static final int LEARNED_GRID_H = 64;
-	private static final int INVENTORY_GRID_Y = 164;
-	private static final int INVENTORY_GRID_H = 64;
+	private static final int LEARNED_GRID_Y = 88;
+	private static final int LEARNED_GRID_H = 56;
+	private static final int INVENTORY_GRID_Y = 158;
+	private static final int INVENTORY_GRID_H = 70;
 
 	private final TransmutationTable table;
 	private RenderedTextBlock emcText;
@@ -62,6 +63,8 @@ public class WndTransmutationTable extends Window {
 	private IconButton outputButton;
 	private ScrollingGridPane learnedGrid;
 	private ScrollingGridPane inventoryGrid;
+	private RedButton forgetButton;
+	private boolean forgetMode = false;
 	private Item selected;
 
 	public WndTransmutationTable( TransmutationTable table ){
@@ -125,13 +128,23 @@ public class WndTransmutationTable extends Window {
 		selectedText.maxWidth(WIDTH - 68);
 		add(selectedText);
 
+		forgetButton = new RedButton(Messages.get(TransmutationTable.class, "forget_off"), 6) {
+			@Override
+			protected void onClick(){
+				forgetMode = !forgetMode;
+				updateForgetButton();
+			}
+		};
+		forgetButton.setRect(4, 74, WIDTH - 8, 12);
+		add(forgetButton);
+
 		learnedGrid = new ScrollingGridPane();
 		add(learnedGrid);
 		learnedGrid.setRect(2, LEARNED_GRID_Y, WIDTH - 4, LEARNED_GRID_H);
 
 		RenderedTextBlock inventoryHeader = PixelScene.renderTextBlock(Messages.get(TransmutationTable.class, "inventory_header"), 6);
 		inventoryHeader.maxWidth(WIDTH - 8);
-		inventoryHeader.setPos(4, 152);
+		inventoryHeader.setPos(4, 146);
 		add(inventoryHeader);
 
 		inventoryGrid = new ScrollingGridPane();
@@ -175,10 +188,15 @@ public class WndTransmutationTable extends Window {
 
 		inventoryGrid.clear();
 		for (Item item : TransmutationTable.allItems(Dungeon.hero, true)){
-			if (item instanceof TransmutationTable) continue;
+			if (TransmutationTable.emcValue(item) <= 0) continue;
 			inventoryGrid.addItem(new InventoryItem(item));
 		}
 		inventoryGrid.setRect(2, INVENTORY_GRID_Y, WIDTH - 4, INVENTORY_GRID_H);
+		updateForgetButton();
+	}
+
+	private void updateForgetButton(){
+		forgetButton.text(Messages.get(TransmutationTable.class, forgetMode ? "forget_on" : "forget_off"));
 	}
 
 	private void chooseItem(){
@@ -230,6 +248,14 @@ public class WndTransmutationTable extends Window {
 		@Override
 		public boolean onClick(float x, float y){
 			if (!inside(x, y)) return false;
+			if (forgetMode){
+				if (table.forget(prototype)){
+					if (selected == prototype) selected = null;
+					GLog.i(Messages.get(TransmutationTable.class, "forgotten", prototype.name()));
+					refresh();
+				}
+				return true;
+			}
 			selected = prototype;
 			refresh();
 			return true;

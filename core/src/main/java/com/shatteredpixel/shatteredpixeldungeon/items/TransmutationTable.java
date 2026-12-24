@@ -134,11 +134,27 @@ public class TransmutationTable extends Item {
 		return emcValue(prototype);
 	}
 
+	/** Removes one learned entry from the table. EMC is not refunded. */
+	public boolean forget( Item prototype ){
+		if (prototype == null) return false;
+		String key = learnedKey(prototype);
+		for (int i = 0; i < learned.size(); i++){
+			if (key.equals(learnedKey(learned.get(i)))){
+				learned.remove(i);
+				updateQuickslot();
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
 	 * EMC of one item. Rarer categories and higher tiers/upgrade levels are worth more.
 	 */
 	public static int emcValue( Item item ){
 		if (item == null || item instanceof TransmutationTable) return 0;
+		// Trinkets are created with the magical catalyst and are deliberately not transmutable.
+		if (item instanceof Trinket) return 0;
 
 		String simple = item.getClass().getSimpleName();
 		switch (simple){

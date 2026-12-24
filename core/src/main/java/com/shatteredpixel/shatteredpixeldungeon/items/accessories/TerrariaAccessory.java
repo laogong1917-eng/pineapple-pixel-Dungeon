@@ -276,12 +276,16 @@ public class TerrariaAccessory extends Item {
 		return Messages.get("items.terrariaaccessory." + def.key + ".name");
 	}
 
-	@Override
-	public String desc(){
-		String text = def == null
+	private String officialDesc(){
+		return def == null
 				? super.desc()
 				: Messages.get("items.terrariaaccessory." + def.key + ".desc");
-		String stats = statsDesc();
+	}
+
+	@Override
+	public String desc(){
+		String text = officialDesc();
+		String stats = statsDesc(text);
 		return stats.length() == 0 ? text : text + "\n" + stats;
 	}
 
@@ -391,23 +395,41 @@ public class TerrariaAccessory extends Item {
 	}
 
 	public String statsDesc(){
+		return statsDesc(officialDesc());
+	}
+
+	private String statsDesc( String official ){
 		if (def == null || def.mods.length == 0) return "";
 		StringBuilder sb = new StringBuilder();
 		for (Mod mod : def.mods){
-			if (sb.length() > 0) sb.append('\n');
+			String line;
 			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE
 					|| mod.effect == Effect.JUMP || mod.effect == Effect.DASH || mod.effect == Effect.MIRROR
 					|| mod.effect == Effect.BONE_HELM || mod.effect == Effect.BONE_GLOVE || mod.effect == Effect.SPORE_SAC){
-				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT)));
+				line = Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT));
 			} else {
-				int amount = (mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME
-						|| mod.effect == Effect.ON_DAMAGE_BEES || mod.effect == Effect.ON_DAMAGE_INVULN)
-						? Math.round(mod.amount)
-						: Math.round(mod.amount * 100f);
-				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT), amount));
+				boolean countOnly = mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME
+						|| mod.effect == Effect.ON_DAMAGE_BEES || mod.effect == Effect.ON_DAMAGE_INVULN;
+				int amount = countOnly ? Math.round(mod.amount) : Math.round(mod.amount * 100f);
+				// The official text already states this percentage; don't print a second, potentially conflicting line.
+				if (!countOnly && hasPercent(official, amount)) continue;
+				line = Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT), amount);
 			}
+			if (sb.length() > 0) sb.append('\n');
+			sb.append(line);
 		}
 		return sb.toString();
+	}
+
+	private static boolean hasPercent( String text, int amount ){
+		if (text == null || text.isEmpty()) return false;
+		String token = amount + "%";
+		int idx = 0;
+		while ((idx = text.indexOf(token, idx)) >= 0){
+			if (idx == 0 || !Character.isDigit(text.charAt(idx - 1))) return true;
+			idx += token.length();
+		}
+		return false;
 	}
 
 	@Override

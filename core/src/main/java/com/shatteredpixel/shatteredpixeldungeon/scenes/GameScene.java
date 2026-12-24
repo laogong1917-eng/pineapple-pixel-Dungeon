@@ -103,6 +103,7 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.RaisedTerrainTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.TerrainFeaturesTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.WallBlockingTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.WallOcclusionTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.AccessoryAbilityButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Banner;
@@ -232,6 +233,9 @@ public class GameScene extends PixelScene {
 	private LootIndicator loot;
 	private ActionIndicator action;
 	private FlightButton flight;
+	private AccessoryAbilityButton jumpButton;
+	private AccessoryAbilityButton dashButton;
+	private AccessoryAbilityButton mirrorButton;
 	private ResumeIndicator resume;
 
 	{
@@ -585,6 +589,18 @@ public class GameScene extends PixelScene {
 		flight = new FlightButton();
 		flight.camera = uiCamera;
 		add( flight );
+
+		jumpButton = new AccessoryAbilityButton(AccessoryAbilityButton.Kind.JUMP);
+		jumpButton.camera = uiCamera;
+		add(jumpButton);
+
+		dashButton = new AccessoryAbilityButton(AccessoryAbilityButton.Kind.DASH);
+		dashButton.camera = uiCamera;
+		add(dashButton);
+
+		mirrorButton = new AccessoryAbilityButton(AccessoryAbilityButton.Kind.MIRROR);
+		mirrorButton.camera = uiCamera;
+		add(mirrorButton);
 
 		loot = new LootIndicator();
 		loot.camera = uiCamera;
@@ -1040,12 +1056,18 @@ public class GameScene extends PixelScene {
 		}
 
 		flight.refresh();
+		jumpButton.refresh();
+		dashButton.refresh();
+		mirrorButton.refresh();
 
 		if (updateTags){
 			tagAttack = attack.active;
 			tagLoot = loot.visible;
 			tagAction = action.visible;
 			tagFlight = flight.visible;
+			tagJump = jumpButton.visible;
+			tagDash = dashButton.visible;
+			tagMirror = mirrorButton.visible;
 			tagResume = resume.visible;
 
 			layoutTags();
@@ -1054,18 +1076,27 @@ public class GameScene extends PixelScene {
 				tagLoot != loot.visible ||
 				tagAction != action.visible ||
 				tagFlight != flight.visible ||
+				tagJump != jumpButton.visible ||
+				tagDash != dashButton.visible ||
+				tagMirror != mirrorButton.visible ||
 				tagResume != resume.visible) {
 
 			boolean tagAppearing = (attack.active && !tagAttack) ||
 									(loot.visible && !tagLoot) ||
 									(action.visible && !tagAction) ||
 									(flight.visible && !tagFlight) ||
+									(jumpButton.visible && !tagJump) ||
+									(dashButton.visible && !tagDash) ||
+									(mirrorButton.visible && !tagMirror) ||
 									(resume.visible && !tagResume);
 
 			tagAttack = attack.active;
 			tagLoot = loot.visible;
 			tagAction = action.visible;
 			tagFlight = flight.visible;
+			tagJump = jumpButton.visible;
+			tagDash = dashButton.visible;
+			tagMirror = mirrorButton.visible;
 			tagResume = resume.visible;
 
 			//if a new tag appears, re-layout tags immediately
@@ -1100,6 +1131,9 @@ public class GameScene extends PixelScene {
 	private boolean tagLoot      = false;
 	private boolean tagAction    = false;
 	private boolean tagFlight    = false;
+	private boolean tagJump      = false;
+	private boolean tagDash      = false;
+	private boolean tagMirror    = false;
 	private boolean tagResume    = false;
 
 	public static void layoutTags() {
@@ -1168,6 +1202,24 @@ public class GameScene extends PixelScene {
 			scene.flight.setRect( tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE );
 			scene.flight.flip(tagsOnLeft);
 			pos = scene.flight.top();
+		}
+
+		if (scene.tagJump) {
+			scene.jumpButton.setRect( tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE );
+			scene.jumpButton.flip(tagsOnLeft);
+			pos = scene.jumpButton.top();
+		}
+
+		if (scene.tagDash) {
+			scene.dashButton.setRect( tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE );
+			scene.dashButton.flip(tagsOnLeft);
+			pos = scene.dashButton.top();
+		}
+
+		if (scene.tagMirror) {
+			scene.mirrorButton.setRect( tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE );
+			scene.mirrorButton.flip(tagsOnLeft);
+			pos = scene.mirrorButton.top();
 		}
 
 		if (scene.tagResume) {

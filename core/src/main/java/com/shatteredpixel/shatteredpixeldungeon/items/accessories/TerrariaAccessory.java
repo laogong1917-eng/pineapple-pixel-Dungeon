@@ -30,6 +30,11 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Levitation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -40,6 +45,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
@@ -56,7 +62,8 @@ public class TerrariaAccessory extends Item {
 	public enum Effect {
 		SPEED, MAX_HP, DAMAGE, DAMAGE_TAKEN, ACCURACY, EVASION, ATTACK_SPEED, KNOCKBACK_IMMUNE, DEBUFF_RESIST,
 		ON_DAMAGE_SPEED, ON_DAMAGE_CONFUSE, REGEN, LOW_HP_DR, FLIGHT, FLIGHT_TIME,
-		ON_DAMAGE_BEES, BEE_BOOST, ON_DAMAGE_INVULN, DEBUFF_IMMUNE, FIRE_IMMUNE
+		ON_DAMAGE_BEES, BEE_BOOST, ON_DAMAGE_INVULN, DEBUFF_IMMUNE, FIRE_IMMUNE,
+		JUMP, DASH, MIRROR
 	}
 
 	/** Temporary movement-speed boost from Panic Necklace-like effects. */
@@ -213,6 +220,16 @@ public class TerrariaAccessory extends Item {
 
 	private static final float PANIC_DURATION = 2f;
 	private static final float PANIC_MAX_BONUS = 0.3f;
+	private static final float JUMP_COOLDOWN = 5f;
+	private static final float MIRROR_COOLDOWN = 20f;
+
+	public static class JumpCooldown extends FlavourBuff {
+		{ announced = false; }
+	}
+
+	public static class MirrorCooldown extends FlavourBuff {
+		{ announced = false; }
+	}
 
 	{
 		unique = true;
@@ -364,7 +381,8 @@ public class TerrariaAccessory extends Item {
 		StringBuilder sb = new StringBuilder();
 		for (Mod mod : def.mods){
 			if (sb.length() > 0) sb.append('\n');
-			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE){
+			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE
+					|| mod.effect == Effect.JUMP || mod.effect == Effect.DASH || mod.effect == Effect.MIRROR){
 				sb.append(Messages.get("items.terrariaaccessory.effect_" + mod.effect.name().toLowerCase(Locale.ROOT)));
 			} else {
 				int amount = (mod.effect == Effect.MAX_HP || mod.effect == Effect.FLIGHT || mod.effect == Effect.FLIGHT_TIME
@@ -474,6 +492,218 @@ public class TerrariaAccessory extends Item {
 		if (fuel.turnsLeft <= 0) return;
 		if (fuel.active) fuel.deactivate();
 		else fuel.activate();
+	}
+
+
+	public static boolean jumpAbility(){
+		return sum(Effect.JUMP) > 0f;
+	}
+
+	public static boolean dashAbility(){
+		return sum(Effect.DASH) > 0f;
+	}
+
+	public static boolean mirrorAbility(){
+		return sum(Effect.MIRROR) > 0f;
+	}
+
+	public static float jumpCooldown(){
+		return cooldown(JumpCooldown.class);
+	}
+
+	public static float mirrorCooldown(){
+		return cooldown(MirrorCooldown.class);
+	}
+
+	private static float cooldown( Class<? extends Buff> type ){
+		if (Dungeon.hero == null) return 0f;
+		Buff buff = Dungeon.hero.buff(type);
+		return buff == null ? 0f : buff.cooldown();
+	}
+
+	public static void startJump(){
+		if (Dungeon.hero == null || !Dungeon.hero.isAlive() || !Dungeon.hero.ready) return;
+		if (!jumpAbility()) return;
+		if (Dungeon.hero.rooted){
+			GLog.w(Messages.get("items.terrariaaccessory.jump_rooted"));
+			return;
+		}
+		float cd = jumpCooldown();
+		if (cd > 0f){
+			GLog.w(Messages.get("items.terrariaaccessory.jump_cooldown", Math.round(cd)));
+			return;
+		}
+		GameScene.selectCell(jumpTargeter);
+	}
+
+	private static final CellSelector.Listener jumpTargeter = new CellSelector.Listener() {
+		@Override
+		public void onSelect( Integer cell ){
+			Hero hero = Dungeon.hero;
+			if (cell == null || hero == null || !hero.isAlive()) return;
+			if (cell == hero.pos) return;
+			if (Dungeon.level.distance(hero.pos, cell) > 2){
+				GLog.w(Messages.get("items.terrariaaccessory.jump_too_far"));
+				return;
+			}
+			if (!Dungeon.level.insideMap(cell) || Dungeon.level.solid[cell] || Actor.findChar(cell) != null){
+				GLog.w(Messages.get("items.terrariaaccessory.jump_blocked"));
+				return;
+			}
+			Ballistica route = new Ballistica(hero.pos, cell, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
+			if (route.collisionPos != cell){
+				GLog.w(Messages.get("items.terrariaaccessory.jump_blocked"));
+				return;
+			}
+			hero.busy();
+			hero.sprite.jump(hero.pos, cell, new Callback() {
+				@Override
+				public void call(){
+					hero.move(cell);
+					Dungeon.level.occupyCell(hero);
+					Dungeon.observe();
+					GameScene.updateFog();
+					Buff.affect(hero, JumpCooldown.class, JUMP_COOLDOWN);
+					hero.spendAndNext(Actor.TICK);
+				}
+			});
+		}
+
+		@Override
+		public String prompt(){
+			return Messages.get("items.terrariaaccessory.jump_prompt");
+		}
+	};
+
+	public static void startDash(){
+		if (Dungeon.hero == null || !Dungeon.hero.isAlive() || !Dungeon.hero.ready) return;
+		if (!dashAbility()) return;
+		GameScene.selectCell(dashTargeter);
+	}
+
+	private static final CellSelector.Listener dashTargeter = new CellSelector.Listener() {
+		@Override
+		public void onSelect( Integer cell ){
+			Hero hero = Dungeon.hero;
+			if (cell == null || hero == null || !hero.isAlive()) return;
+			Char target = Actor.findChar(cell);
+			if (!(target instanceof Mob) || target == hero || target.alignment != Char.Alignment.ENEMY){
+				GLog.w(Messages.get("items.terrariaaccessory.dash_no_target"));
+				return;
+			}
+			if (Dungeon.level.distance(hero.pos, target.pos) < 1){
+				GLog.w(Messages.get("items.terrariaaccessory.dash_blocked"));
+				return;
+			}
+			if (!Dungeon.level.heroFOV[target.pos]){
+				GLog.w(Messages.get("items.terrariaaccessory.dash_no_target"));
+				return;
+			}
+			Ballistica route = new Ballistica(hero.pos, target.pos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
+			if (route.collisionPos != target.pos){
+				GLog.w(Messages.get("items.terrariaaccessory.dash_blocked"));
+				return;
+			}
+			dashTo(hero, target);
+		}
+
+		@Override
+		public String prompt(){
+			return Messages.get("items.terrariaaccessory.dash_prompt");
+		}
+	};
+
+	private static void dashTo( Hero hero, Char target ){
+		int oldPos = target.pos;
+		int dmg = Math.max(1, Math.round(hero.damageRoll() * 0.6f));
+		target.damage(dmg, hero);
+
+		Ballistica path = new Ballistica(hero.pos, oldPos, Ballistica.MAGIC_BOLT);
+		if (path.dist < 1) return;
+		int step = oldPos - path.path.get(path.dist - 1);
+
+		int knockDest = oldPos;
+		if (target.isAlive() && !target.rooted && !target.properties().contains(Char.Property.IMMOVABLE)){
+			for (int i = 1; i <= 2; i++){
+				int np = oldPos + step * i;
+				if (Dungeon.level.insideMap(np) && Dungeon.level.passable[np] && Actor.findChar(np) == null){
+					knockDest = np;
+				} else {
+					break;
+				}
+			}
+		}
+		if (knockDest != oldPos){
+			target.pos = knockDest;
+			if (target.sprite != null) target.sprite.place(knockDest);
+			Dungeon.level.occupyCell(target);
+			Dungeon.observe();
+			GameScene.updateFog();
+		}
+
+		int dest = oldPos;
+		if (!canDashTo(dest)){
+			dest = -1;
+			for (int n : PathFinder.NEIGHBOURS8){
+				int c = oldPos + n;
+				if (canDashTo(c)){
+					dest = c;
+					break;
+				}
+			}
+		}
+
+		if (dest >= 0 && dest != hero.pos){
+			final int jumpDest = dest;
+			hero.busy();
+			hero.sprite.jump(hero.pos, jumpDest, 0.1f, 0.12f, new Callback() {
+				@Override
+				public void call(){
+					hero.move(jumpDest);
+					Dungeon.level.occupyCell(hero);
+					Dungeon.observe();
+					GameScene.updateFog();
+					hero.spendAndNext(Actor.TICK);
+				}
+			});
+		} else {
+			hero.spendAndNext(Actor.TICK);
+		}
+	}
+
+	private static boolean canDashTo( int cell ){
+		return cell >= 0 && Dungeon.level.insideMap(cell)
+				&& Dungeon.level.passable[cell] && !Dungeon.level.solid[cell]
+				&& Actor.findChar(cell) == null;
+	}
+
+	public static void useMirror(){
+		if (Dungeon.hero == null || !Dungeon.hero.isAlive() || !Dungeon.hero.ready) return;
+		if (!mirrorAbility()) return;
+		Hero hero = Dungeon.hero;
+		float cd = mirrorCooldown();
+		if (cd > 0f){
+			GLog.w(Messages.get("items.terrariaaccessory.mirror_cooldown", Math.round(cd)));
+			return;
+		}
+		int entrance = Dungeon.level.entrance();
+		if (entrance < 0) return;
+
+		int dest = entrance;
+		if (Actor.findChar(dest) != null){
+			dest = -1;
+			for (int n : PathFinder.NEIGHBOURS8){
+				int c = entrance + n;
+				if (canDashTo(c)){
+					dest = c;
+					break;
+				}
+			}
+		}
+		if (dest < 0 || !ScrollOfTeleportation.teleportToLocation(hero, dest)) return;
+
+		Buff.affect(hero, MirrorCooldown.class, MIRROR_COOLDOWN);
+		hero.spendAndNext(1f);
 	}
 
 	/** Called after the hero actually loses HP to a hit. */

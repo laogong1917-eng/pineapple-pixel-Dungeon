@@ -134,7 +134,7 @@ public class WandOfBlastWave extends DamageWand {
 				|| ch.rooted
 				|| ch.properties().contains(Char.Property.IMMOVABLE)) return;
 
-		if (TerrariaAccessory.knockbackImmune()) return;
+		if (ch == Dungeon.hero && TerrariaAccessory.knockbackImmune()) return;
 
 		if (Dungeon.isChallenged(Challenges.MAHORAGA)){
 			int level = Mahoraga.adaptKnockback(ch);

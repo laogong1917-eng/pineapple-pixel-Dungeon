@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Levitation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
@@ -34,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -69,7 +71,8 @@ public class TerrariaAccessory extends Item {
 		JUMP, DASH, MIRROR,
 		POTION_BOOST, SPELL_DAMAGE, WAND_RECHARGE, VIEW_RANGE,
 		BONE_HELM, BONE_GLOVE, SPORE_SAC, CRIT_CHANCE,
-		FALL_IMMUNE, FALL_RESIST
+		FALL_IMMUNE, FALL_RESIST,
+		FIRE_GAUNTLET, MELEE_KNOCKBACK
 	}
 
 	/** Temporary movement-speed boost from Panic Necklace-like effects. */
@@ -412,6 +415,7 @@ public class TerrariaAccessory extends Item {
 		if (def == null || def.mods.length == 0) return "";
 		StringBuilder sb = new StringBuilder();
 		for (Mod mod : def.mods){
+			if (mod.effect == Effect.FIRE_GAUNTLET || mod.effect == Effect.MELEE_KNOCKBACK) continue;
 			String line;
 			if (mod.effect == Effect.KNOCKBACK_IMMUNE || mod.effect == Effect.DEBUFF_IMMUNE || mod.effect == Effect.FIRE_IMMUNE
 					|| mod.effect == Effect.JUMP || mod.effect == Effect.DASH || mod.effect == Effect.MIRROR
@@ -760,6 +764,16 @@ public class TerrariaAccessory extends Item {
 		if (sum(Effect.BONE_GLOVE) > 0f && Random.Float() < 0.25f){
 			int extra = Math.max(1, Math.round(damage * 0.3f));
 			target.damage(extra, Dungeon.hero);
+		}
+
+		if (Dungeon.hero.belongings.attackingWeapon() instanceof MeleeWeapon && target.isAlive()){
+			if (sum(Effect.FIRE_GAUNTLET) > 0f){
+				Buff.affect(target, Burning.class);
+			}
+			if (sum(Effect.MELEE_KNOCKBACK) > 0f && !target.properties().contains(Char.Property.IMMOVABLE) && !target.rooted){
+				Ballistica trajectory = new Ballistica(target.pos, target.pos + (target.pos - Dungeon.hero.pos), Ballistica.MAGIC_BOLT);
+				WandOfBlastWave.throwChar(target, trajectory, 1, true, false, Dungeon.hero);
+			}
 		}
 	}
 

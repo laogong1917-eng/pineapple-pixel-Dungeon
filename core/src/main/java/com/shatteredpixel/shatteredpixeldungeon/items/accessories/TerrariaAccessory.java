@@ -68,6 +68,11 @@ public class TerrariaAccessory extends Item {
 		}
 
 		@Override
+		public String name(){
+			return Messages.get("items.terrariaaccessory.panic_speed_name");
+		}
+
+		@Override
 		public String desc(){
 			return Messages.get("items.terrariaaccessory.panic_speed_desc");
 		}
@@ -473,10 +478,10 @@ public class TerrariaAccessory extends Item {
 	public static void onHeroDamaged( Char target, int damage ){
 		if (target == null || target != Dungeon.hero || damage <= 0) return;
 
-		float panic = Math.min(PANIC_MAX_BONUS, sum(Effect.ON_DAMAGE_SPEED));
-		if (panic > 0f){
+		// Panic Necklace-likes are one shared temporary buff; multiple sources never stack.
+		if (sum(Effect.ON_DAMAGE_SPEED) > 0f){
 			PanicSpeed buff = Buff.affect(target, PanicSpeed.class, PANIC_DURATION);
-			buff.bonus = Math.max(buff.bonus, panic);
+			buff.bonus = PANIC_MAX_BONUS;
 		}
 
 		float confuse = sum(Effect.ON_DAMAGE_CONFUSE);

@@ -629,6 +629,7 @@ public class HeroSelectScene extends PixelScene {
 		private ArrayList<ColorBlock> spacers;
 
 		protected StyledButton challengeButton;
+		private StyledButton seedButton;
 
 		@Override
 		protected void createChildren() {
@@ -638,7 +639,7 @@ public class HeroSelectScene extends PixelScene {
 
 			buttons = new ArrayList<>();
 			spacers = new ArrayList<>();
-			StyledButton seedButton = new StyledButton(Chrome.Type.BLANK, Messages.get(HeroSelectScene.class, "custom_seed"), 6){
+			seedButton = new StyledButton(Chrome.Type.BLANK, Messages.get(HeroSelectScene.class, "custom_seed"), 6){
 				@Override
 				protected void onClick() {
 					if (!Badges.isUnlocked(Badges.Badge.VICTORY) && !DeviceCompat.isDebug()){
@@ -690,6 +691,24 @@ public class HeroSelectScene extends PixelScene {
 			if (!SPDSettings.customSeed().isEmpty()) seedButton.icon().hardlight(1f, 1.5f, 0.67f);;
 			buttons.add(seedButton);
 			add(seedButton);
+
+			StyledButton newSeedButton = new StyledButton(Chrome.Type.BLANK, Messages.get(HeroSelectScene.class, "new_seed"), 6){
+				@Override
+				protected void onClick() {
+					long seed = DungeonSeed.randomSeed();
+					String code = DungeonSeed.convertToCode(seed);
+					SPDSettings.customSeed(code);
+					seedButton.icon().resetColor();
+					seedButton.icon().hardlight(1f, 1.5f, 0.67f);
+					updateOptionsColor();
+					ShatteredPixelDungeon.scene().addToFront(new WndMessage(
+							Messages.get(HeroSelectScene.class, "new_seed_set", code)));
+				}
+			};
+			newSeedButton.leftJustify = true;
+			newSeedButton.icon(Icons.SHUFFLE.get());
+			buttons.add(newSeedButton);
+			add(newSeedButton);
 
 			StyledButton dailyButton = new StyledButton(Chrome.Type.BLANK, Messages.get(HeroSelectScene.class, "daily"), 6){
 

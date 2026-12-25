@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.WorldTransfer;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.HeroSelectScene;
@@ -71,6 +72,35 @@ public class WndGame extends Window {
 				}
 			} );
 			curBtn.icon(Icons.get(Icons.CHALLENGE_COLOR));
+		}
+
+		// Experimental: move this character into a fresh world.
+		if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
+			addButton( curBtn = new RedButton( Messages.get(this, "carry_new_world") ) {
+				@Override
+				protected void onClick() {
+					hide();
+					GameScene.show(new WndOptions(
+							Icons.get(Icons.SEED),
+							Messages.get(WndGame.this, "carry_new_world"),
+							Messages.get(WndGame.this, "carry_new_world_desc"),
+							Messages.get(WndGame.this, "carry_new_world_yes"),
+							Messages.get(WndGame.this, "carry_new_world_no")){
+						@Override
+						protected void onSelect(int index) {
+							if (index != 0) return;
+							try {
+								WorldTransfer.carryToNewWorld();
+								Game.switchScene(GameScene.class);
+							} catch (Exception e) {
+								ShatteredPixelDungeon.reportException(e);
+								GameScene.show(new WndMessage(Messages.get(WndGame.this, "carry_new_world_error", e.getMessage())));
+							}
+						}
+					});
+				}
+			});
+			curBtn.icon(Icons.get(Icons.SEED));
 		}
 
 		// Restart

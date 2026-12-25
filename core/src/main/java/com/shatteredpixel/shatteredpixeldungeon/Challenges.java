@@ -39,6 +39,8 @@ public class Challenges {
 	public static final int MAHORAGA			= 512;
 	public static final int OPEN_WORLD			= 1024;
 	public static final int ACCESSORY_TEST		= 2048;
+	/** Legacy weapon test-mode bit, sharing the current test challenge slot. */
+	public static final int TEST_MODE = ACCESSORY_TEST;
 
 	public static final int MAX_VALUE           = 4095;
 	public static final int MAX_CHALS           = 11;

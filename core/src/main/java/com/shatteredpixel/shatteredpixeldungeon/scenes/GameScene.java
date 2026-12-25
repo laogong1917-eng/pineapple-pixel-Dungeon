@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.Rankings;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.TestMode;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.world.WorldWindowLevel;
 import java.util.concurrent.CountDownLatch;
@@ -255,6 +256,9 @@ public class GameScene extends PixelScene {
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 		
 		super.create();
+		if (TestMode.ensureKit()){
+			GameScene.show(new com.shatteredpixel.shatteredpixeldungeon.windows.WndTerrariaTest());
+		}
 		Camera.main.zoom( GameMath.gate(minZoom, defaultZoom + SPDSettings.zoom(), maxZoom));
 
 		//出击区域镜头拉近，避免整张荒野一眼看穿

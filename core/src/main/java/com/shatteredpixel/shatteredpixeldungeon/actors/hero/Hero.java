@@ -503,6 +503,9 @@ public class Hero extends Char {
 	
 	@Override
 	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
+		if (belongings.attackingWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaWeapon){
+			((com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaWeapon)belongings.attackingWeapon()).playUseSound();
+		}
 		boolean result = super.attack(enemy, dmgMulti, dmgBonus, accMulti);
 		if (!(belongings.attackingWeapon() instanceof MissileWeapon)){
 			if (buff(Talent.PreciseAssaultTracker.class) != null){

@@ -68,6 +68,9 @@ public class ShatteredPixelDungeon extends Game {
 		Sample.INSTANCE.volume( SPDSettings.SFXVol()*SPDSettings.SFXVol()/100f );
 
 		Sample.INSTANCE.load( Assets.Sounds.all );
+		com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaProjectileSprites.preload();
+		com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaCastProjectileSprites.preload();
+		com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.terraria.TerrariaCastSounds.preload();
 		
 	}
 

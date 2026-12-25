@@ -297,6 +297,30 @@ public class Assets {
 		public static final String SHEEP    = "sounds/sheep.mp3";
 		public static final String MINE    = "sounds/mine.mp3";
 
+		//Terraria weapon-use sounds (local-use assets from the Terraria Wiki)
+		public static final String TERRARIA_ITEM_1   = "sounds/terraria/item_1.wav";
+		public static final String TERRARIA_ITEM_10  = "sounds/terraria/item_10.wav";
+		public static final String TERRARIA_ITEM_14  = "sounds/terraria/item_14.wav";
+		public static final String TERRARIA_ITEM_15  = "sounds/terraria/item_15.wav";
+		public static final String TERRARIA_ITEM_39  = "sounds/terraria/item_39.wav";
+		public static final String TERRARIA_ITEM_71  = "sounds/terraria/item_71.wav";
+		public static final String TERRARIA_ITEM_105 = "sounds/terraria/item_105.wav";
+		public static final String TERRARIA_ITEM_174 = "sounds/terraria/item_174.wav";
+		public static final String TERRARIA_GHASTLY_0 = "sounds/terraria/dd2_ghastly_glaive_pierce_0.wav";
+		public static final String TERRARIA_GHASTLY_1 = "sounds/terraria/dd2_ghastly_glaive_pierce_1.wav";
+		public static final String TERRARIA_GHASTLY_2 = "sounds/terraria/dd2_ghastly_glaive_pierce_2.wav";
+		public static final String TERRARIA_MONK_0 = "sounds/terraria/dd2_monk_staff_swing_0.wav";
+		public static final String TERRARIA_MONK_1 = "sounds/terraria/dd2_monk_staff_swing_1.wav";
+		public static final String TERRARIA_MONK_2 = "sounds/terraria/dd2_monk_staff_swing_2.wav";
+		public static final String TERRARIA_MONK_3 = "sounds/terraria/dd2_monk_staff_swing_3.wav";
+		public static final String TERRARIA_SONIC_0 = "sounds/terraria/dd2_sonic_boom_blade_slash_0.wav";
+		public static final String TERRARIA_SONIC_1 = "sounds/terraria/dd2_sonic_boom_blade_slash_1.wav";
+		public static final String TERRARIA_SONIC_2 = "sounds/terraria/dd2_sonic_boom_blade_slash_2.wav";
+		public static final String TERRARIA_SKY_0 = "sounds/terraria/dd2_sky_dragons_fury_swing_0.wav";
+		public static final String TERRARIA_SKY_1 = "sounds/terraria/dd2_sky_dragons_fury_swing_1.wav";
+		public static final String TERRARIA_SKY_2 = "sounds/terraria/dd2_sky_dragons_fury_swing_2.wav";
+		public static final String TERRARIA_SKY_3 = "sounds/terraria/dd2_sky_dragons_fury_swing_3.wav";
+
 		public static final String[] all = new String[]{
 				CLICK, BADGE, GOLD,
 
@@ -308,7 +332,13 @@ public class Assets {
 				DESCEND, EAT, READ, LULLABY, DRINK, SHATTER, ZAP, LIGHTNING, LEVELUP, DEATH,
 				CHALLENGE, MAHORAGA_ADAPT, CURSED, TRAP, EVOKE, TOMB, ALERT, MELD, BOSS, BLAST, PLANT, RAY, BEACON,
 				TELEPORT, CHARMS, MASTERY, PUFF, ROCKS, BURNING, FALLING, GHOST, SECRET, BONES,
-				BEE, DEGRADE, MIMIC, DEBUFF, CHARGEUP, GAS, CHAINS, SCAN, SHEEP, MINE
+				BEE, DEGRADE, MIMIC, DEBUFF, CHARGEUP, GAS, CHAINS, SCAN, SHEEP, MINE,
+				TERRARIA_ITEM_1, TERRARIA_ITEM_10, TERRARIA_ITEM_14, TERRARIA_ITEM_15,
+				TERRARIA_ITEM_39, TERRARIA_ITEM_71, TERRARIA_ITEM_105, TERRARIA_ITEM_174,
+				TERRARIA_GHASTLY_0, TERRARIA_GHASTLY_1, TERRARIA_GHASTLY_2,
+				TERRARIA_MONK_0, TERRARIA_MONK_1, TERRARIA_MONK_2, TERRARIA_MONK_3,
+				TERRARIA_SONIC_0, TERRARIA_SONIC_1, TERRARIA_SONIC_2,
+				TERRARIA_SKY_0, TERRARIA_SKY_1, TERRARIA_SKY_2, TERRARIA_SKY_3
 		};
 	}
 

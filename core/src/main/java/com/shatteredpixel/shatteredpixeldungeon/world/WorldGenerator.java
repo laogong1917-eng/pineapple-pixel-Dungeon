@@ -183,4 +183,18 @@ public final class WorldGenerator {
 	public int structureTypeAt(int rx, int ry) {
 		return structureType(rx, ry);
 	}
+
+	public int structureCenterX(int rx, int ry) {
+		long h = structHash(rx, ry);
+		return rx * REGION + 8 + (int) ((h >>> 8) & (REGION - 16));
+	}
+
+	public int structureCenterY(int rx, int ry) {
+		long h = structHash(rx, ry);
+		return ry * REGION + 8 + (int) ((h >>> 24) & (REGION - 16));
+	}
+
+	public float structureRadius(int rx, int ry) {
+		return structRadius(rx, ry);
+	}
 }

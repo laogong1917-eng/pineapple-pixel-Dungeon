@@ -1,7 +1,7 @@
 # 泰拉内容移植研究：地图重新生成
 
 研究分支：`terraria-research`（从 `terraria-accessories` 的 `7460b3d4c` 创建）。
-当前这一页只记录代码路径和可选方案，还没有改游戏逻辑。
+这一页记录代码路径、可选方案，以及已经完成的独立地图预览器。预览器不启动游戏场景，也不改动正常游戏流程。
 
 ## 结论先说
 
@@ -13,10 +13,68 @@
 
 如果是为“搬其他泰拉内容”做准备，建议顺序是：
 
-1. 先写一个不依赖游戏场景的 **WorldGenerator 地图预览器**，确认种子、地形、结构和区块坐标。
+1. **已经做了**：不依赖游戏场景的 `WorldGenerator` 地图预览器，用来确认种子、地形、结构。
 2. 再做**新开一局换种子**（风险最低）。
 3. 再做**保留角色的当前层重生成**。
 4. 最后恢复**开放世界**，并在 `WorldGenerator` 上长泰拉的地表、洞穴、村落、宝箱、Boss 区域。
+
+## 已实现：WorldGenerator 地图预览器（不进入游戏场景）
+
+文件：`desktop/src/main/java/com/shatteredpixel/shatteredpixeldungeon/desktop/WorldPreview.java`。
+
+它只做这几件事：
+
+- 直接 `new WorldGenerator(seed)`，采样 `terrainAt()`、`treeDensity()`、`structureTypeAt()`；
+- 不创建 `GameScene`、`Dungeon`、`Level`、`Actor` 或任何存档；
+- 用 AWT/Swing 和 `BufferedImage` 画图，所以可以在桌面独立运行。
+
+### 图形界面
+
+双击根目录的 `启动世界地图预览.bat`，或执行：
+
+```powershell
+java -cp desktop\build\libs\desktop-4.0.3.jar com.shatteredpixel.shatteredpixeldungeon.desktop.WorldPreview
+```
+
+界面可以输入种子（支持数字、`AAA-AAA-AAA` 种子码和任意文本），调整宽高，重新生成、随机种子、保存 PNG。
+下方会列出地形统计、树木数量、所有结构（类型、region、中心、半径）。
+
+### 无界面命令行
+
+```powershell
+java -cp desktop\build\libs\desktop-4.0.3.jar com.shatteredpixel.shatteredpixeldungeon.desktop.WorldPreview --seed 2 --width 512 --height 384 --out world-preview.png
+```
+
+其他参数：
+
+- `--x` / `--y`：指定左上角世界坐标；默认以 `(0,0)` 为中心；
+- `--headless`：只打印统计，不打开窗口；
+- `--no-trees`：不叠加树木标记；
+- `--help`：打印帮助。
+
+### 图上颜色
+
+- 深蓝 = 深水，蓝 = 水，沙色 = 沙滩，绿色 = 草地，深绿 = 高草，棕色 = 泥土，灰色 = 岩壁；
+- 深绿小点 = 树木（与 `WorldTreeLayer` 使用同一套树位置哈希）；
+- 圆圈 = 结构：青 = 池塘，白 = 岩丘，亮绿 = 树林，黄 = 空地。
+
+### 验证结果
+
+- 同一个种子连续生成两次，输出 PNG 的 SHA-256 完全一致，确认 `WorldGenerator` 是纯函数。
+- 种子 `2` 在当前 512×384 预览里得到 14 个结构，包含 `CLEARING`；种子 `12345` 得到 13 个结构，结构列表和坐标都能打印。
+- 示例：种子 `2`（`AAA-AAA-AAC`）
+
+![种子 2 的 WorldGenerator 预览](world-preview-seed-2.png)
+
+### 为了预览器补的接口
+
+`WorldGenerator` 增加了公开方法：
+
+- `structureCenterX(rx, ry)`
+- `structureCenterY(rx, ry)`
+- `structureRadius(rx, ry)`
+
+这三个方法只是把已有的私有结构坐标/半径公式开放出来，不改变生成结果。
 
 ## 当前代码实际是什么状态
 

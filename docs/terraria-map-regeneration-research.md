@@ -1,0 +1,147 @@
+# 泰拉内容移植研究：地图重新生成
+
+研究分支：`terraria-research`（从 `terraria-accessories` 的 `7460b3d4c` 创建）。
+当前这一页只记录代码路径和可选方案，还没有改游戏逻辑。
+
+## 结论先说
+
+“重新生成地图”在这个项目里有三层不同的东西，不能混着做：
+
+1. **新开一局 / 换世界种子**：现有入口已经存在，改 `Dungeon.seed` 后走 `Dungeon.init()`。
+2. **保留角色重刷当前层**：需要重新创建 `Level`，现有 `InterlevelScene.Mode.RESET` 路径是半成品，而且只换层不会改变同种子的地形。
+3. **恢复开放世界 / 做泰拉式世界**：工程里已经有 `WorldWindowLevel` + `WorldGenerator`，但当前快照把它们停用了；要先恢复入口，再谈世界内容。
+
+如果是为“搬其他泰拉内容”做准备，建议顺序是：
+
+1. 先写一个不依赖游戏场景的 **WorldGenerator 地图预览器**，确认种子、地形、结构和区块坐标。
+2. 再做**新开一局换种子**（风险最低）。
+3. 再做**保留角色的当前层重生成**。
+4. 最后恢复**开放世界**，并在 `WorldGenerator` 上长泰拉的地表、洞穴、村落、宝箱、Boss 区域。
+
+## 当前代码实际是什么状态
+
+### 1. 新一局的种子
+
+- `HeroSelectScene` 在开始新游戏时调用 `Dungeon.initSeed()`，然后设置 `InterlevelScene.mode = DESCEND`。
+- `Dungeon.initSeed()`（`Dungeon.java`）按优先级产生种子：
+  - 每日挑战：`SPDSettings.lastDaily()` + 固定偏移；
+  - 自定义种子：`DungeonSeed.convertFromText(...)`；
+  - 否则：`DungeonSeed.randomSeed()`。
+- `Dungeon.init()` 会重置主角、背包、挑战、统计、笔记、快速栏、生成器、阵营等，所以它只能用于**开新局**，不能用来重刷当前层。
+
+### 2. 标准地牢的每一层
+
+- `Dungeon.newLevel()` 根据 `branch` 和 `depth` new 出 `SewerLevel` 到 `HallsBossLevel` 等具体关卡。
+- `Level.create()` 用 `Dungeon.seedCurDepth()` / `Dungeon.seedForDepth(depth, branch)` 推入 RNG，再生成该层。
+- `InterlevelScene.descend()` 在切层时：
+  - 已生成层：`Dungeon.loadLevel(...)`；
+  - 未生成层：`Dungeon.newLevel()`；
+  - 然后 `Dungeon.switchLevel(level, pos)`。
+- `Dungeon.generatedLevels` 记录哪些 `(depth, branch)` 已经生成；存档中也有对应层文件。
+
+### 3. 已有的“重生成”半成品
+
+- `InterlevelScene.Mode.RESET` 存在，`InterlevelScene.reset()` 会 `Dungeon.newLevel()` 后 `Dungeon.switchLevel(level, level.entrance())`。
+- 但目前没有调用方会把 `mode` 设为 `RESET`。
+- `Dungeon.resetLevel()` 也存在，但它只调用 `level.reset()`；`Level.reset()` 只是重置/重建怪物，**不会重新生成地形**。
+- 因此不能把 `Dungeon.resetLevel()` 当成“重新生成地图”。
+- `InterlevelScene.reset()` 虽然会重新 `newLevel()`，但种子仍由原 `Dungeon.seed + depth + branch` 决定，所以只是**重建同一张图**。
+
+### 4. 开放世界代码：存在，但当前没有接上
+
+- `WorldGenerator`：纯函数，构造参数是 `seed`；`terrainAt(wx, wy)` 由多层噪声决定地形，`generate(cx, cy)` 生成 32×32 区块。
+- `WorldWindowLevel`：128×128 的可平移窗口，内部有 `WorldGenerator`；存档保存 `worldSeed/worldX/worldY` 和探索记录。
+- `Challenges.OPEN_WORLD = 1024` 和对应挑战文本还在，但：
+  - `OPEN_WORLD` 不在 `Challenges.NAME_IDS` / `Challenges.MASKS` 里，挑战 UI 选不到；
+  - `Dungeon.init()` 明确执行 `challenges &= ~Challenges.OPEN_WORLD`；
+  - `WorldMode.enabled = true` 这个开关只有定义，没有任何实际调用；
+  - `Dungeon.newLevel()` 没有返回 `WorldWindowLevel` 的分支；
+  - 当前代码中没有 `new WorldWindowLevel(...)` 的调用点。
+- 也就是说，开放世界是 `3702edcd1` 快照之前留下的一套可用但已断开的能力；当前新游戏固定是普通地牢。
+
+## 三种重生成方案的具体做法
+
+### A. 新一局换种子（最简单）
+
+需要做的只有：
+
+```java
+Dungeon.seed = DungeonSeed.randomSeed();
+// 清掉自定义种子，或者让玩家输入新种子
+// 然后走正常的新游戏流程：Dungeon.init(); InterlevelScene.mode = DESCEND;
+```
+
+实际工程里最好让 `HeroSelectScene` 的“重新生成世界”调用 `Dungeon.initSeed()`，或者新增一个明确的换种子入口，再继续原有的 `DESCEND`。
+风险是它会重置整局；适合“新世界”，不适合“在局内重刷当前层”。
+
+### B. 保留角色，重刷当前层（需要新增“层盐”）
+
+最小可行路线：
+
+1. 给当前 `(depth, branch)` 一个独立的 `levelSalt`（类似现有的 `Dungeon.raidSalt`，但按层保存）。
+2. `Level.create()` 的种子改为 `seedForDepth(depth, branch) ^ levelSalt`（或等价混合）。
+3. 重新生成时：
+   - 从 `Dungeon.generatedLevels` 移除当前层；
+   - 删除该层旧存档文件；
+   - 用新的 `levelSalt` 调 `Dungeon.newLevel()`；
+   - `Dungeon.switchLevel(newLevel, newLevel.entrance())`。
+4. 不要调用 `Dungeon.init()`；不要调用 `Level.reset()` 充当重建。
+
+需要检查的地方：`Dungeon.level`、`Actor.clear()`、`Mob.clearHeldAllies()`、`Heap`/掉落物、英雄坐标、`Statistics`、`Notes`、`generatedLevels`、存档文件和快速栏。
+还要决定是只重刷地形，还是连怪物、商店、任务、Boss 房间一起重刷。
+
+### C. 恢复开放世界（泰拉式内容的入口）
+
+这是做泰拉地表/洞穴内容最值得走的方向。恢复它需要把下面几件事补齐：
+
+1. 把 `"open_world"` 加回 `Challenges.NAME_IDS`，把 `OPEN_WORLD` 加回 `Challenges.MASKS`；或者做成一个独立的 `WorldMode`，不要占用挑战位。
+2. 移除 `Dungeon.init()` 对 `OPEN_WORLD` 的强制清除，重新决定开局的 `depth`/`branch`。
+3. 在 `Dungeon.newLevel()` 增加 `OPEN_WORLD` 分支，返回 `new WorldWindowLevel(worldSeed)`，而不是普通地牢关卡。
+4. 让 `InterlevelScene` / `Dungeon.switchLevel()` 能处理 `WorldWindowLevel`，并检查 `GameScene` 里已有的世界相机、窗口平移、`WorldViewTilemap`、`WorldTreeLayer` 等代码。
+5. 明确世界种子：是用 `Dungeon.seed` 还是独立的 `worldSeed`；当前 `WorldWindowLevel` 自己存了一个 seed。
+6. 存档与读档：`WorldWindowLevel.restoreFromBundle` 已有 seed/坐标/探索记录；要验证切层、死亡、保存、重开后的行为。
+
+开放世界已经有的能力：
+
+- 128×128 窗口、边缘 36 格触发、平移 40 格；
+- 视口地形流式绘制、树木层；
+- 按世界坐标的 A* 寻路、探索记录；
+- 窗口外怪物/掉落物目前会丢，后续要按世界坐标持久化。
+
+## 给泰拉内容留的扩展点
+
+`WorldGenerator` 现在只负责自然地形：
+
+- 海/沙滩/草地/高草/石壁；
+- 森林密度和树/花装饰；
+- 64×64 region 级别的小池塘、岩丘、树林、空地。
+
+如果下一步要搬泰拉地形，可以把它拆成：
+
+```
+terrainAt(wx, wy)      自然地形
+structureAt(wx, wy)    池塘/岩丘/...
+featureAt(wx, wy)      宝箱、Boss 场、村落、洞穴入口（按区域哈希 + 固定 seed）
+```
+
+关键是保持“同 seed + 同坐标 -> 同结果”，这样即使没有加载远处区块，也能确定性地生成；泰拉的宝箱/Boss 位置也应当由 seed 决定，而不是临时随机。
+
+## 建议的下一步
+
+1. 先做 **无 UI 的 `WorldGenerator` 预览器**：选几个 seed，输出地图 PNG 或 ASCII，确认 Terrain 颜色和结构分布；这一步不会碰 `Dungeon`，最安全。
+2. 再决定“重新生成地图”是 A（新世界）、B（局内重刷当前层）还是 C（恢复开放世界）。
+3. 如果目标是搬泰拉内容，优先选 C；如果只是方便测试，先做 B。
+
+## 相关文件
+
+- `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Dungeon.java`
+  - `initSeed()`、`init()`、`newLevel()`、`resetLevel()`、`seedForDepth()`
+- `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.java`
+  - `descend()`、`Mode.RESET`、`reset()`
+- `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/Level.java`
+  - `create()`、`reset()`
+- `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/world/WorldWindowLevel.java`
+- `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/world/WorldGenerator.java`
+- `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/world/WorldMode.java`
+- `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Challenges.java`
+- `docs/open-world.md`

@@ -108,7 +108,11 @@ public class TransmutationTable extends Item {
 	}
 
 	public ArrayList<Item> learnedItems(){
-		return new ArrayList<>(learned);
+		ArrayList<Item> result = new ArrayList<>();
+		for (Item item : learned){
+			if (isTransmutable(item)) result.add(item);
+		}
+		return result;
 	}
 
 	/** All items the hero owns, including equipped items and items nested in bags. */
@@ -152,10 +156,13 @@ public class TransmutationTable extends Item {
 	/**
 	 * EMC of one item. Rarer categories and higher tiers/upgrade levels are worth more.
 	 */
+	public static boolean isTransmutable( Item item ){
+		return item != null && !(item instanceof TransmutationTable) && !(item instanceof Trinket)
+				&& !(item instanceof TerrariaAccessory) && !(item instanceof TerrariaAccessoryChest);
+	}
+
 	public static int emcValue( Item item ){
-		if (item == null || item instanceof TransmutationTable) return 0;
-		// Trinkets are created with the magical catalyst and are deliberately not transmutable.
-		if (item instanceof Trinket) return 0;
+		if (!isTransmutable(item)) return 0;
 
 		String simple = item.getClass().getSimpleName();
 		switch (simple){
@@ -321,7 +328,7 @@ public class TransmutationTable extends Item {
 			if (b instanceof Item){
 				Item item = (Item)b;
 				item.quantity(1);
-				learned.add(item);
+				if (isTransmutable(item)) learned.add(item);
 			}
 		}
 	}

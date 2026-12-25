@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.Elixir;
@@ -34,6 +35,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotio
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.items.accessories.TerrariaAccessory;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
@@ -46,8 +49,11 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTransmutationTable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Bundlable;
+import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Map;
 
 /**
  * A ProjectE-style transmutation table.
@@ -158,11 +164,99 @@ public class TransmutationTable extends Item {
 	 */
 	public static boolean isTransmutable( Item item ){
 		return item != null && !(item instanceof TransmutationTable) && !(item instanceof Trinket)
-				&& !(item instanceof TerrariaAccessory) && !(item instanceof TerrariaAccessoryChest);
+				&& !(item instanceof TerrariaAccessoryChest);
+	}
+
+	//Prevents a recipe cycle (for example a recipe whose ingredient has the same class as its output)
+	private static final HashSet<Class<?>> recipeStack = new HashSet<>();
+
+	/**
+	 * If an item has a crafting recipe, its EMC is the total EMC of its ingredients,
+	 * divided by the number of items the recipe produces. This lets crafted items
+	 * inherit the value of their materials instead of using the rough category value.
+	 */
+	private static int recipeEmc( Item item ){
+		if (item == null) return 0;
+		Class<?> type = item.getClass();
+		if (recipeStack.contains(type)) return 0;
+		recipeStack.add(type);
+		try {
+			//All fixed recipes (SimpleRecipe) can be evaluated directly.
+			for (Recipe recipe : Recipe.allRecipes()){
+				if (!(recipe instanceof Recipe.SimpleRecipe)) continue;
+				Recipe.SimpleRecipe simple = (Recipe.SimpleRecipe)recipe;
+				ArrayList<Item> ingredients = simple.getIngredients();
+				Item output = simple.sampleOutput(ingredients);
+				if (output == null || output.getClass() != type) continue;
+				int total = ingredientEmc(ingredients);
+				if (total > 0) return Math.max(1, total / Math.max(1, output.quantity()));
+			}
+
+			//Seed-to-potion: the standard potion mapping is deterministic per seed type.
+			for (Map.Entry<Class<? extends Plant.Seed>, Class<? extends Potion>> e : Potion.SeedToPotion.types.entrySet()){
+				if (e.getValue() == type){
+					Item seed = Reflection.newInstance(e.getKey());
+					int value = emcValue(seed);
+					if (value > 0) return value * 3;
+				}
+			}
+
+			//Exotic potion: one base potion.
+			for (Map.Entry<Class<? extends Potion>, Class<? extends ExoticPotion>> e : ExoticPotion.regToExo.entrySet()){
+				if (e.getValue() == type){
+					Item potion = Reflection.newInstance(e.getKey());
+					int value = emcValue(potion);
+					if (value > 0) return value;
+				}
+			}
+
+			//Exotic scroll: one base scroll.
+			for (Map.Entry<Class<? extends Scroll>, Class<? extends ExoticScroll>> e : ExoticScroll.regToExo.entrySet()){
+				if (e.getValue() == type){
+					Item scroll = Reflection.newInstance(e.getKey());
+					int value = emcValue(scroll);
+					if (value > 0) return value;
+				}
+			}
+
+			//One scroll creates two runestones.
+			for (Map.Entry<Class<? extends Scroll>, Class<? extends Runestone>> e : Scroll.ScrollToStone.stones.entrySet()){
+				if (e.getValue() == type){
+					Item scroll = Reflection.newInstance(e.getKey());
+					int value = emcValue(scroll);
+					if (value > 0) return Math.max(1, value / 2);
+				}
+			}
+
+			//Enhanced bomb: a base bomb plus its enhancement ingredient.
+			for (Map.Entry<Class<? extends Item>, Class<? extends Bomb>> e : Bomb.EnhanceBomb.validIngredients.entrySet()){
+				if (e.getValue() == type){
+					int value = emcValue(new Bomb()) + emcValue(Reflection.newInstance(e.getKey()));
+					if (value > 0) return value;
+				}
+			}
+		} finally {
+			recipeStack.remove(type);
+		}
+		return 0;
+	}
+
+	private static int ingredientEmc( ArrayList<Item> ingredients ){
+		int total = 0;
+		for (Item ingredient : ingredients){
+			if (ingredient == null) continue;
+			int value = emcValue(ingredient);
+			if (value <= 0) return 0;
+			total += value * ingredient.quantity();
+		}
+		return total;
 	}
 
 	public static int emcValue( Item item ){
 		if (!isTransmutable(item)) return 0;
+
+		int recipeValue = recipeEmc(item);
+		if (recipeValue > 0) return recipeValue;
 
 		String simple = item.getClass().getSimpleName();
 		switch (simple){

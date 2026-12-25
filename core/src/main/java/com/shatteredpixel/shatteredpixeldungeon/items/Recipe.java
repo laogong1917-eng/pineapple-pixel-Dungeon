@@ -62,6 +62,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public abstract class Recipe {
 	
@@ -219,6 +220,15 @@ public abstract class Recipe {
 		new MeatPie.Recipe()
 	};
 	
+	public static ArrayList<Recipe> allRecipes(){
+		ArrayList<Recipe> all = new ArrayList<>();
+		all.addAll(Arrays.asList(variableRecipes));
+		all.addAll(Arrays.asList(oneIngredientRecipes));
+		all.addAll(Arrays.asList(twoIngredientRecipes));
+		all.addAll(Arrays.asList(threeIngredientRecipes));
+		return all;
+	}
+
 	public static ArrayList<Recipe> findRecipes(ArrayList<Item> ingredients){
 
 		ArrayList<Recipe> result = new ArrayList<>();
